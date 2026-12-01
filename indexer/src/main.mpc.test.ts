@@ -53,13 +53,12 @@ mock.module('./utils', () => ({
 const { parseTransactionEvent } = await import('./main');
 
 // The row supplied by the external MPC service. Note mint_tx_hash (the real
-// column) and an empty action_detail — the unenriched initial state. src_network
-// is the hub (146) even though the MPC origin is zcash (mpc_id prefix 133).
+// column) and an empty action_detail: the unenriched initial state of a zcash deposit.
 const baseRow = {
     id: 1558,
     sn: null,
     status: 'executed',
-    src_network: '146',
+    src_network: '133',
     src_tx_hash: '34be1a4c25c7c416e62443c800b1334158cc30c7b2b1142b5046489fa4aff0be',
     dest_network: '48',
     dest_tx_hash: '0x0dd7d292a2cde1560c0c18623d0a69a272521ab2d9207a22e74149f7a00169c0',
