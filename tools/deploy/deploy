@@ -35,11 +35,18 @@ up() {
 	"${compose[@]}" ps
 }
 
+restart_nginx() {
+	"${compose[@]}" config --services | grep -qx nginx || return 0
+	echo "==> restart nginx"
+	"${compose[@]}" up -d nginx
+	"${compose[@]}" restart nginx
+}
+
 run() {
 	case "$1" in
 	indexer) pull && up indexer ;;
-	scan) pull && up scan ;;
-	all) pull && up scan indexer ;;
+	scan) pull && up scan && restart_nginx ;;
+	all) pull && up $("${compose[@]}" config --services) && restart_nginx ;;
 	status) "${compose[@]}" ps ;;
 	logs) "${compose[@]}" logs -f --tail 100 "${@:2}" ;;
 	*) echo "usage: deploy [indexer|scan|all|status|logs [service]]" >&2; exit 2 ;;
