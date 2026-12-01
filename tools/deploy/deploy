@@ -97,17 +97,6 @@ if [ $# -gt 0 ]; then
 	exit
 fi
 
-labels=(
-	"git pull & start everything"
-	"git pull & start frontend (scan)"
-	"git pull & start indexer"
-	"smoke test"
-	"status"
-	"logs"
-	"quit"
-)
-actions=(all scan indexer smoke status logs quit)
-
 numbered_menu() {
 	local i
 	for i in "${!labels[@]}"; do printf '  %d) %s\n' $((i + 1)) "${labels[$i]}"; done
@@ -145,8 +134,36 @@ arrow_menu() {
 	choice="${actions[$selected]}"
 }
 
+labels=(
+	"git pull & start everything"
+	"git pull & start frontend (scan)"
+	"git pull & start indexer"
+	"smoke test"
+	"status"
+	"logs"
+	"quit"
+)
+actions=(all scan indexer smoke status logs quit)
+
+pick() {
+	if [ -t 0 ] && [ -t 1 ]; then arrow_menu; else numbered_menu; fi
+}
+
 echo "sodax-scan deploy ($compose_file)  ↑/↓ or j/k, Enter to run, q to quit"
-if [ -t 0 ] && [ -t 1 ]; then arrow_menu; else numbered_menu; fi
+pick
 [ "$choice" = quit ] && exit 0
+
+if [ "$choice" = logs ]; then
+	echo
+	echo "Logs for which container? (Ctrl+C stops following)"
+	labels=("scan (frontend + API)" "indexer" "nginx" "all, interleaved" "back")
+	actions=(scan indexer nginx "" quit)
+	pick
+	[ "$choice" = quit ] && exec "$0"
+	echo
+	if [ -n "$choice" ]; then run logs "$choice"; else run logs; fi
+	exit
+fi
+
 echo
 run "$choice"
