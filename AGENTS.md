@@ -38,7 +38,7 @@ cd indexer && bun test && bun run lint
 
 # deploy (on the host)
 deploy            # interactive menu
-deploy all        # or: indexer | scan | status | logs [service]
+deploy all        # or: indexer | scan | smoke | status | logs [service]
 ```
 
 `SODAX_COMPOSE_FILE` picks the compose file (default `docker-compose-mainnet.yml`).

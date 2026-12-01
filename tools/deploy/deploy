@@ -3,6 +3,7 @@ set -euo pipefail
 
 repo="$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)"
 compose_file="${SODAX_COMPOSE_FILE:-docker-compose-mainnet.yml}"
+smoke_url="${SODAX_SMOKE_URL:-https://sodaxscan.com}"
 if docker compose version >/dev/null 2>&1; then
 	compose=(docker compose -f "$repo/$compose_file")
 elif command -v docker-compose >/dev/null; then
@@ -42,14 +43,52 @@ restart_nginx() {
 	"${compose[@]}" restart nginx
 }
 
+check() {
+	local name="$1"
+	shift
+	local i
+	for i in $(seq 1 15); do
+		if "$@" >/dev/null 2>&1; then
+			echo "  ok    $name"
+			return 0
+		fi
+		sleep 2
+	done
+	echo "  FAIL  $name"
+	return 1
+}
+
+http_ok() { curl -fsS --max-time 10 "$smoke_url$1"; }
+http_has() { curl -fsS --max-time 10 "$smoke_url$1" | grep -q "$2"; }
+running() { [ "$(docker inspect -f '{{.State.Running}}' "$1" 2>/dev/null)" = "true" ]; }
+
+smoke() {
+	echo "==> smoke test ($smoke_url)"
+	local failed=0
+	if [[ " $* " == *" scan "* ]]; then
+		check "home page" http_ok / || failed=1
+		check "api status" http_has /api running || failed=1
+		check "api messages" http_has "/api/messages?limit=1" '"data"' || failed=1
+	fi
+	if [[ " $* " == *" indexer "* ]]; then
+		check "indexer running" running sodax-indexer || failed=1
+	fi
+	if [ "$failed" -ne 0 ]; then
+		echo "SMOKE TEST FAILED. Check: deploy logs scan / deploy logs indexer" >&2
+		return 1
+	fi
+	echo "==> all good"
+}
+
 run() {
 	case "$1" in
-	indexer) pull && up indexer ;;
-	scan) pull && up scan && restart_nginx ;;
-	all) pull && up $("${compose[@]}" config --services) && restart_nginx ;;
+	indexer) pull && up indexer && smoke indexer ;;
+	scan) pull && up scan && restart_nginx && smoke scan ;;
+	all) pull && up $("${compose[@]}" config --services) && restart_nginx && smoke scan indexer ;;
+	smoke) smoke scan indexer ;;
 	status) "${compose[@]}" ps ;;
 	logs) "${compose[@]}" logs -f --tail 100 "${@:2}" ;;
-	*) echo "usage: deploy [indexer|scan|all|status|logs [service]]" >&2; exit 2 ;;
+	*) echo "usage: deploy [indexer|scan|all|smoke|status|logs [service]]" >&2; exit 2 ;;
 	esac
 }
 
@@ -64,6 +103,7 @@ options=(
 	"git pull & start indexer"
 	"git pull & start frontend (scan)"
 	"git pull & start all"
+	"smoke test"
 	"status"
 	"logs"
 	"quit"
@@ -73,9 +113,10 @@ select choice in "${options[@]}"; do
 	1) run indexer ;;
 	2) run scan ;;
 	3) run all ;;
-	4) run status ;;
-	5) run logs ;;
-	6) exit 0 ;;
+	4) run smoke ;;
+	5) run status ;;
+	6) run logs ;;
+	7) exit 0 ;;
 	*) echo "pick 1-${#options[@]}"; continue ;;
 	esac
 	break
