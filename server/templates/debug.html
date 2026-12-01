@@ -1,0 +1,14 @@
+{{define "content"}}
+{{template "pageTitle" (dict "before" "Restricted" "accent" "area")}}
+<div class="overlap">
+  <div class="login-wrap">
+    <form class="login-card" method="post" action="/admin-api/login">
+      <h2 class="login-title"><span class="accent-word">Restricted</span> area</h2>
+      <p class="login-sub">Enter the admin password to continue.</p>
+      <input class="login-input" type="password" name="password" autocomplete="current-password" placeholder="Password" aria-label="Password" required autofocus>
+      {{with .Error}}<div class="login-error" role="alert">{{.}}</div>{{end}}
+      <button type="submit" class="login-button">Enter</button>
+    </form>
+  </div>
+</div>
+{{end}}

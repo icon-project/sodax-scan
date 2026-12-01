@@ -396,6 +396,7 @@ type Detail struct {
 	Created    TimeCell
 	Updated    TimeCell
 	CreatedSec int64
+	Resubmit   *Resubmit
 }
 
 func (v *View) detail(r Row, intentHash string) Detail {

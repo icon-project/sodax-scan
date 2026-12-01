@@ -50,6 +50,7 @@ type Web struct {
 	versions   map[string]string
 	testnetURL string
 	mainnetURL string
+	admin      *Admin
 }
 
 func newWeb(cfg Config, store *Store) (*Web, error) {
@@ -67,6 +68,7 @@ func newWeb(cfg Config, store *Store) (*Web, error) {
 		testnetURL: envOr("TESTNET_APP_URL", "https://testnet.sodaxscan.com"),
 		mainnetURL: envOr("MAINNET_APP_URL", "https://sodaxscan.com"),
 	}
+	w.admin = adminFromEnv(w.mainnetURL, w.testnetURL)
 	for _, name := range []string{"app.css", "app.js"} {
 		b, err := fs.ReadFile(static, name)
 		if err != nil {
@@ -87,7 +89,7 @@ func parsePages(funcs template.FuncMap) (map[string]*template.Template, error) {
 		return nil, err
 	}
 	pages := map[string]*template.Template{}
-	for _, name := range []string{"index", "messages", "detail", "search", "notfound"} {
+	for _, name := range []string{"index", "messages", "detail", "search", "notfound", "debug"} {
 		t, err := template.Must(base.Clone()).ParseFS(templateFS, "templates/"+name+".html")
 		if err != nil {
 			return nil, err
@@ -119,6 +121,7 @@ func (w *Web) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /messages/{id}", w.html(w.message))
 	mux.HandleFunc("GET /fragments/messages", w.html(w.liveFragment))
 	mux.HandleFunc("GET /fragments/siblings", w.html(w.siblingsFragment))
+	w.adminRoutes(mux)
 	mux.Handle("GET /static/", w.staticFiles(http.StripPrefix("/static/", http.FileServerFS(w.static))))
 	mux.Handle("GET /images/", w.staticFiles(http.FileServerFS(w.static)))
 	mux.Handle("GET /favicon.ico", w.staticFiles(http.FileServerFS(w.static)))
@@ -155,6 +158,9 @@ func (w *Web) html(h func(http.ResponseWriter, *http.Request) error) http.Handle
 	return func(rw http.ResponseWriter, r *http.Request) {
 		securityHeaders(rw.Header())
 		rw.Header().Set("Content-Type", "text/html; charset=utf-8")
+		if w.admin.isAdmin(r) {
+			rw.Header().Set("Cache-Control", "private, no-store")
+		}
 		err := h(rw, r)
 		if err == nil {
 			return
@@ -185,6 +191,8 @@ type Page struct {
 	TestnetURL string
 	MainnetURL string
 	Year       int
+	Admin      bool
+	NoIndex    bool
 	Content    any
 }
 
@@ -195,6 +203,7 @@ func (w *Web) page(r *http.Request, title string, content any) Page {
 		TestnetURL: w.testnetURL,
 		MainnetURL: w.mainnetURL,
 		Year:       w.view.now().Year(),
+		Admin:      w.admin.isAdmin(r),
 		Content:    content,
 	}
 }
@@ -574,6 +583,7 @@ func (w *Web) message(rw http.ResponseWriter, r *http.Request) error {
 	row := rows[0]
 	intent := w.resolveIntentTxHash(r.Context(), row)
 	d := w.view.detail(row, intent)
+	d.Resubmit = w.resubmitFor(r, row, r.URL.RequestURI())
 	data := DetailData{Detail: d, Siblings: w.siblings(r.Context(), intent, d.ID, d.CreatedSec, nil), BackLink: true}
 	return w.render(rw, http.StatusOK, "detail", w.page(r, "Message info · SODAX Scan", data))
 }
@@ -607,6 +617,7 @@ func (w *Web) search(rw http.ResponseWriter, r *http.Request) error {
 	}
 	intent := w.resolveIntentTxHash(r.Context(), row)
 	d := w.view.detail(row, intent)
+	d.Resubmit = w.resubmitFor(r, row, r.URL.RequestURI())
 	var initial []Row
 	if intent != "" && value == intent {
 		initial = rows

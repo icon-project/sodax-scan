@@ -243,6 +243,104 @@
     });
   }
 
+  var PILL_STATUSES = ['executed', 'failed', 'rollbacked', 'delivered', 'attested', 'pending'];
+  var RECHECK_SECONDS = 20;
+  var MAX_RECHECKS = 6;
+
+  function renderPill(holder, status) {
+    var s = String(status || '').toLowerCase();
+    var variant = PILL_STATUSES.indexOf(s) >= 0 ? s : 'fallback';
+    var label = s || 'unknown';
+    var pill = document.createElement('span');
+    pill.className = 'pill pill-' + variant;
+    var dot = document.createElement('span');
+    dot.className = 'pill-dot';
+    dot.setAttribute('aria-hidden', 'true');
+    pill.appendChild(dot);
+    pill.appendChild(document.createTextNode(label.charAt(0).toUpperCase() + label.slice(1)));
+    holder.replaceChildren(pill);
+  }
+
+  function initResubmit() {
+    var root = document.querySelector('[data-resubmit]');
+    var form = root && root.querySelector('[data-resubmit-form]');
+    if (!form) return;
+    var button = form.querySelector('[data-resubmit-button]');
+    var hint = form.querySelector('[data-resubmit-hint]');
+    var error = form.querySelector('[data-resubmit-error]');
+    var feedback = root.querySelector('[data-resubmit-feedback]');
+    var pill = root.querySelector('[data-status-pill]');
+    var attempts = 0;
+
+    function idle(message) {
+      button.disabled = false;
+      button.textContent = 'Re-submit to relay';
+      feedback.textContent = '';
+      if (message) hint.textContent = message;
+    }
+
+    function showError(message) {
+      error.textContent = message;
+      error.hidden = false;
+      idle();
+    }
+
+    function check() {
+      feedback.textContent = 'Checking on-chain status…';
+      fetch('/api/messages/' + encodeURIComponent(root.dataset.messageId), { cache: 'no-store' })
+        .then(function (res) { return res.json(); })
+        .then(function (json) { return json && json.data && json.data[0] && json.data[0].status; })
+        .catch(function () { return null; })
+        .then(function (status) {
+          if (status) renderPill(pill, status);
+          if (status && status.toLowerCase() !== 'pending') {
+            feedback.textContent = '';
+            form.remove();
+            return;
+          }
+          if (attempts >= MAX_RECHECKS) {
+            idle('Still pending after several checks, you can re-submit again.');
+            return;
+          }
+          countdown();
+        });
+    }
+
+    function countdown() {
+      attempts += 1;
+      var left = RECHECK_SECONDS;
+      function step() {
+        if (left <= 0) return check();
+        feedback.textContent = 'Re-checking on-chain status in ' + left + 's…';
+        left -= 1;
+        setTimeout(step, 1000);
+      }
+      step();
+    }
+
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      error.hidden = true;
+      button.disabled = true;
+      button.textContent = 'Working…';
+      feedback.textContent = 'Submitting to relay…';
+      fetch(form.action, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chain_id: form.elements.chain_id.value, tx_hash: form.elements.tx_hash.value })
+      })
+        .then(function (res) {
+          if (!res.ok) {
+            showError(res.status === 401 ? 'Session expired. Re-enter debug mode.' : 'Re-submit failed. Try again.');
+            return;
+          }
+          attempts = 0;
+          countdown();
+        })
+        .catch(function () { showError('Re-submit failed. Try again.'); });
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initThemePicker();
     initMenus();
@@ -251,5 +349,6 @@
     initLive();
     initSiblings();
     initHashHighlight();
+    initResubmit();
   });
 })();

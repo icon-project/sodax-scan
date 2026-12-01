@@ -251,11 +251,15 @@
 {{define "groupTitle"}}<h3 class="dgroup">{{.}}</h3>{{end}}
 
 {{define "messageDetail"}}
-<div class="detail">
+<div class="detail"{{with .Resubmit}} data-resubmit data-message-id="{{.MessageID}}"{{end}}>
+  {{with .Resubmit}}{{template "resubmitBanner" .}}{{end}}
   <div class="detail-card">
     <div class="detail-head">
       <h2>Message detail</h2>
-      <div class="noshrink">{{template "statusPill" .Status}}</div>
+      <div class="noshrink">
+        <div data-status-pill>{{template "statusPill" .Status}}</div>
+        {{if .Resubmit}}<div class="resubmit-feedback" data-resubmit-feedback aria-live="polite"></div>{{end}}
+      </div>
     </div>
     <section>
       {{template "groupTitle" "Identifiers"}}
@@ -308,3 +312,32 @@
   {{if .YoungUntil}}<div class="siblings-status" data-siblings-status>Watching for new siblings</div>{{end}}
 </div>
 {{end}}{{end}}
+
+{{define "adminBar"}}
+<div class="admin-bar">
+  <div class="admin-bar-inner gutter">
+    <div class="admin-bar-label">
+      <span class="admin-dot" aria-hidden="true"></span>
+      <span class="admin-bar-title">Debug mode active</span>
+      <span class="admin-bar-hint">Open a pending message to re-submit it to the relay.</span>
+    </div>
+    <form method="post" action="/admin-api/logout">
+      <button type="submit" class="admin-logout">Exit debug mode</button>
+    </form>
+  </div>
+</div>
+{{end}}
+
+{{define "resubmitBanner"}}
+<form class="resubmit-banner" method="post" action="/admin-api/resubmit" data-resubmit-form>
+  <input type="hidden" name="chain_id" value="{{.ChainID}}">
+  <input type="hidden" name="tx_hash" value="{{.TxHash}}">
+  <input type="hidden" name="back" value="{{.Back}}">
+  <div class="resubmit-text">
+    <span class="resubmit-strong">This message is pending.</span>
+    <span data-resubmit-hint>Re-submit its source transaction to the relay.</span>
+    <span class="resubmit-error" data-resubmit-error hidden></span>
+  </div>
+  <button type="submit" class="resubmit-button" data-resubmit-button>Re-submit to relay</button>
+</form>
+{{end}}

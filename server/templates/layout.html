@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{.Title}}</title>
-<meta name="description" content="SODAX Scan tracks SODAX transactions across blockchain networks.">
+{{if .NoIndex}}<meta name="robots" content="noindex, nofollow">
+{{end}}<meta name="description" content="SODAX Scan tracks SODAX transactions across blockchain networks.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#F8F3F3">
 <meta property="og:title" content="SODAX Scan · Fast and reliable message tracking">
@@ -30,6 +31,7 @@
 </head>
 <body>
 {{template "header" .}}
+{{if .Admin}}{{template "adminBar"}}{{end}}
 <main class="gutter">
 <div class="main-inner">{{template "content" .Content}}</div>
 </main>

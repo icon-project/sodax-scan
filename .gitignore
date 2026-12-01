@@ -118,3 +118,5 @@ dist
 local
 .notes.md
 .cursors/
+/server/server
+/server/bin/
