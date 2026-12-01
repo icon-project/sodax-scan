@@ -125,6 +125,7 @@ func (w *Web) routes(mux *http.ServeMux) {
 	mux.Handle("GET /static/", w.staticFiles(http.StripPrefix("/static/", http.FileServerFS(w.static))))
 	mux.Handle("GET /images/", w.staticFiles(http.FileServerFS(w.static)))
 	mux.Handle("GET /favicon.ico", w.staticFiles(http.FileServerFS(w.static)))
+	mux.Handle("GET /robots.txt", w.staticFiles(http.FileServerFS(w.static)))
 	mux.HandleFunc("/", w.html(func(rw http.ResponseWriter, r *http.Request) error { return errNotFound }))
 }
 

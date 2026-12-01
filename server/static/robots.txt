@@ -1,0 +1,8 @@
+User-agent: *
+Disallow: /*?
+Disallow: /api/
+Disallow: /fragments/
+Disallow: /admin-api/
+Disallow: /debugmode
+Disallow: /messages/search
+Crawl-delay: 10

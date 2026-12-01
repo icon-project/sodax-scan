@@ -341,3 +341,19 @@ func TestRoutesRegisterAndServeStatic(t *testing.T) {
 		}
 	}
 }
+
+func TestRobotsTxtBlocksFilterURLs(t *testing.T) {
+	w := testWeb(t)
+	mux := http.NewServeMux()
+	w.routes(mux)
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest("GET", "/robots.txt", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d", rec.Code)
+	}
+	for _, want := range []string{"Disallow: /*?", "Disallow: /api/", "Disallow: /fragments/"} {
+		if !strings.Contains(rec.Body.String(), want) {
+			t.Errorf("robots.txt missing %q", want)
+		}
+	}
+}

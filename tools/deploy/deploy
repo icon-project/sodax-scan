@@ -38,9 +38,13 @@ up() {
 
 restart_nginx() {
 	"${compose[@]}" config --services | grep -qx nginx || return 0
-	echo "==> restart nginx"
+	echo "==> reload nginx"
 	"${compose[@]}" up -d nginx
-	"${compose[@]}" restart nginx
+	if ! docker exec nginx nginx -t; then
+		echo "nginx config invalid, keeping the running config" >&2
+		return 1
+	fi
+	docker exec nginx nginx -s reload
 }
 
 check() {
