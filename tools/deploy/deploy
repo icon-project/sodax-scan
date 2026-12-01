@@ -149,7 +149,24 @@ pick() {
 	if [ -t 0 ] && [ -t 1 ]; then arrow_menu; else numbered_menu; fi
 }
 
-echo "sodax-scan deploy ($compose_file)  ↑/↓ or j/k, Enter to run, q to quit"
+header() {
+	local branch commit behind dirty
+	branch="$(git -C "$repo" rev-parse --abbrev-ref HEAD)"
+	commit="$(git -C "$repo" log -1 --format='%h %s' | cut -c1-60)"
+	git -C "$repo" fetch -q 2>/dev/null || true
+	behind="$(git -C "$repo" rev-list --count HEAD..@{u} 2>/dev/null || echo "?")"
+	dirty="$(git -C "$repo" status --porcelain --untracked-files=no)"
+	echo
+	printf '  \e[1msodax-scan deploy\e[0m  (%s)\n' "$compose_file"
+	printf '  branch:  \e[1m%s\e[0m  (%s new commit(s) to pull)\n' "$branch" "$behind"
+	printf '  at:      %s\n' "$commit"
+	[ "$branch" != master ] && printf '  \e[33m! not on master: deploys pull and build %s\e[0m\n' "$branch"
+	[ -n "$dirty" ] && printf '  \e[33m! local changes in tracked files, git pull may fail\e[0m\n'
+	echo
+	echo "  ↑/↓ or j/k, Enter to run, q to quit"
+}
+
+header
 pick
 [ "$choice" = quit ] && exit 0
 
