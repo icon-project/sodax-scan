@@ -1,6 +1,6 @@
 # Adding a New Network to sodax-scan
 
-This guide walks through every change needed to integrate a new chain. Steps are in a logical order — complete them top to bottom.
+This guide walks through every change needed to integrate a new chain. Work through the steps top to bottom.
 
 ---
 
@@ -8,23 +8,21 @@ This guide walks through every change needed to integrate a new chain. Steps are
 
 | # | Question | Where it affects |
 |---|----------|-----------------|
-| 1 | What is the chain's **network ID (nid)**? | Deployment configs, `configs.ts`, `constants.js`, `helper.js` |
-| 2 | What is the chain's **block explorer** base URL for transactions? | `api/constants.js` `META_URLS` |
-| 3 | What is the chain's **native asset** symbol? | `explorer/lib/helper.js` `NETWORK_DETAILS` |
+| 1 | What is the chain's **network ID (nid)**? | `server/configs/*_deployment.json`, `indexer/src/configs.ts` |
+| 2 | What is the chain's **block explorer** base URL for transactions? | `server/config.go` `explorerTxURLs` |
+| 3 | What is the chain's **native asset** symbol? | `server/networks.go` `nativeAssets` |
 | 4 | Does this chain embed payload data on-chain, or is the payload **hashed/fetched from the relay** (like Solana/Bitcoin)? | `indexer/src/utils.ts` `srcHasHashedPayload`, and possibly a custom block in `main.ts` `parseTransactionEvent` |
 | 5 | Is this chain EVM-compatible? If not, you need a **custom chain handler** | `indexer/src/chains/<name>/index.ts` |
 | 6 | What are the **AssetManager address** and supported **asset addresses/decimals** for this chain? | `indexer/config.json` |
 
 ---
 
-## Step 1 — Deployment configs (nid registration)
+## Step 1: Deployment configs (nid registration)
 
-Add the chain's nid to all four deployment config files:
+Add the chain's nid to both deployment config files:
 
-- `api/configs/mainnet_deployment.json`
-- `api/configs/testnet_deployment.json`
-- `explorer/configs/mainnet_deployment.json`
-- `explorer/configs/testnet_deployment.json`
+- `server/configs/mainnet_deployment.json`
+- `server/configs/testnet_deployment.json`
 
 ```json
 "<chainname>": {
@@ -32,11 +30,11 @@ Add the chain's nid to all four deployment config files:
 }
 ```
 
-Use the same `<chainname>` key everywhere — it's the canonical identifier used across the codebase.
+Use the same `<chainname>` key everywhere — it is the canonical identifier across the codebase.
 
 ---
 
-## Step 2 — Indexer: chain ID constant and RPC URL
+## Step 2: Indexer: chain ID constant and RPC URL
 
 In `indexer/src/configs.ts`:
 
@@ -62,7 +60,7 @@ Then add the env var to `indexer/.env.example`:
 
 ---
 
-## Step 3 — Indexer: chain handler
+## Step 3: Indexer: chain handler
 
 ### 3a. If EVM-compatible
 
@@ -92,7 +90,7 @@ import { <ChainName>Handler } from "./chains/<chainname>";
 
 ---
 
-## Step 4 — Indexer: asset configuration
+## Step 4: Indexer: asset configuration
 
 In `indexer/config.json`, add a top-level entry for the chain:
 
@@ -112,7 +110,7 @@ In `indexer/config.json`, add a top-level entry for the chain:
 
 ---
 
-## Step 5 — Indexer: payload handling decision
+## Step 5: Indexer: payload handling decision
 
 > **Decision required:** Does this chain have its payload hashed or stored off-chain (like Solana and Bitcoin)?
 
@@ -128,78 +126,42 @@ If the chain has a non-standard payload retrieval flow (like Bitcoin's relay-bas
 
 ---
 
-## Step 6 — API: network constants
+## Step 6: Server network tables
 
-In `api/constants.js`:
+In `server/config.go`, add the tx explorer URLs to `explorerTxURLs` (mainnet first, testnet second):
 
-1. Add to the `NETWORK` object:
-   ```js
-   <CHAINNAME>: CONFIG_NETWORKS.<chainname>.nid,
-   ```
+```go
+"<chainname>": {"https://<mainnet-explorer>/tx/", "https://<testnet-explorer>/tx/"},
+```
 
-2. Add to `META_URLS.tx`:
-   ```js
-   [NETWORK.<CHAINNAME>]: USE_MAINNET ? 'https://<mainnet-explorer>/tx/' : 'https://<testnet-explorer>/tx/',
-   ```
+In `server/networks.go`:
+
+1. Append `"<chainname>"` to `networkOrder` (filter menu order).
+2. Add the native asset to `nativeAssets`: `"<chainname>": "<SYMBOL>"`.
+3. Add to `networkDisplayNames` if the display name is not just the capitalised key.
+
+If the chain's native asset should appear in the header price ticker, add its CoinGecko id to the URL in `server/ticker.go`.
 
 ---
 
-## Step 7 — Explorer: network mappings and details
+## Step 7: Network logo
 
-In `explorer/lib/helper.js`:
-
-1. Add to `NETWORK`:
-   ```js
-   <CHAINNAME>: '<chainname>',
-   ```
-
-2. Add to `NETWORK_MAPPINGS`:
-   ```js
-   [NETWORK.<CHAINNAME>]: CONFIG_NETWORKS.<chainname>.nid,
-   ```
-
-3. Add to `REV_NETWORK_MAPPINGS`:
-   ```js
-   [CONFIG_NETWORKS.<chainname>.nid]: [NETWORK.<CHAINNAME>],
-   ```
-
-4. Add to `NETWORK_DETAILS`:
-   ```js
-   [NETWORK.<CHAINNAME>]: {
-       id: NETWORK.<CHAINNAME>,
-       name: '<Display Name>',
-       logo: `/images/network-<chainname>.png`,
-       nativeAsset: '<SYMBOL>',
-   },
-   ```
-
----
-
-## Step 8 — Explorer: network logo
-
-Add the network logo image at:
-
-```
-explorer/public/images/network-<chainname>.png
-```
-
-Follow the existing naming convention. PNG format, consistent sizing with other network logos.
+Add `server/static/images/network-<chainname>.png` (360x360 PNG, same style as the others). It is embedded into the binary, so rebuild after adding it.
 
 ---
 
 ## Summary checklist
 
-- [ ] `api/configs/mainnet_deployment.json` — add nid
-- [ ] `api/configs/testnet_deployment.json` — add nid
-- [ ] `explorer/configs/mainnet_deployment.json` — add nid
-- [ ] `explorer/configs/testnet_deployment.json` — add nid
-- [ ] `indexer/src/configs.ts` — add chain constant, `chainNameToIdMap` entry, `RPC_URLS` entry
-- [ ] `indexer/.env.example` — add `<CHAINNAME>_URL=`
-- [ ] `indexer/src/chains/<chainname>/index.ts` — new handler (non-EVM only)
-- [ ] `indexer/src/handler.ts` — register handler
-- [ ] `indexer/config.json` — add AssetManager + Assets
-- [ ] `indexer/src/utils.ts` — update `srcHasHashedPayload` if payload is relay-fetched
-- [ ] `indexer/src/main.ts` — add chain-specific block in `parseTransactionEvent` if needed
-- [ ] `api/constants.js` — add to `NETWORK` and `META_URLS`
-- [ ] `explorer/lib/helper.js` — add to `NETWORK`, `NETWORK_MAPPINGS`, `REV_NETWORK_MAPPINGS`, `NETWORK_DETAILS`
-- [ ] `explorer/public/images/network-<chainname>.png` — add logo
+- [ ] `server/configs/mainnet_deployment.json`: add nid
+- [ ] `server/configs/testnet_deployment.json`: add nid
+- [ ] `indexer/src/configs.ts`: chain constant, `chainNameToIdMap` entry, `RPC_URLS` entry
+- [ ] `indexer/.env.example`: add `<CHAINNAME>_URL=`
+- [ ] `indexer/src/chains/<chainname>/index.ts`: new handler (non-EVM only)
+- [ ] `indexer/src/handler.ts`: register handler
+- [ ] `indexer/config.json`: AssetManager + Assets
+- [ ] `indexer/src/utils.ts`: update `srcHasHashedPayload` if payload is relay-fetched
+- [ ] `indexer/src/main.ts`: chain-specific block in `parseTransactionEvent` if needed
+- [ ] `server/config.go`: `explorerTxURLs`
+- [ ] `server/networks.go`: `networkOrder`, `nativeAssets`, `networkDisplayNames`
+- [ ] `server/static/images/network-<chainname>.png`: logo
+- [ ] `cd server && go test ./...`

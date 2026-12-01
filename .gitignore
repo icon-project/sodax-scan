@@ -108,21 +108,11 @@ dist
 
 # TernJS port file
 .tern-port
-/explorer/package-lock.json
-/api/package-lock.json
 /indexer/package-lock.json
 /indexer/.env.testnet
 /indexer/.env.mainnet
-/api/.env.mainnet
-/api/.env.testnet
 
-/explorer/.env.mainnet
-/explorer/.env.testnet
 
-# addchain tool binary (built on demand by `make add-chain`) and its scratch
-# copy of the last wizard answers
-/tools/addchain/bin/
-/tools/addchain/.last-spec.json
 
 # Misc
 local

@@ -9,8 +9,6 @@ Explorer for SODAX cross-chain messages and intents. Public site: https://sodaxs
 | `server/` | Public explorer pages + JSON API at `/api`, one binary | Go stdlib + pgx, `html/template`, hand-written CSS (`static/app.css`, no build step), one hand-written JS file |
 | `indexer/` | Pollers that read chains/relayer and write the `messages` table | TypeScript on Bun |
 | `tools/deploy/deploy` | Server-side pick list: git pull + `docker compose up -d --build` | bash |
-| `tools/addchain/` | Wizard that registers a new chain across the repo (`make add-chain`) | Go |
-| `api/`, `explorer/` | Legacy Express API and Next.js explorer, being replaced by `server/` (ticket #173). Do not add features here. | Node |
 | `docs/` | `add-new-network.md`, API notes, design system | |
 
 ```mermaid
@@ -61,7 +59,7 @@ deploy all        # or: indexer | scan | status | logs [service]
 
 ## Adding a chain
 
-Follow `docs/add-new-network.md` or run `make add-chain`. Both still target the legacy `api/` and `explorer/` files; until they are updated, also add the chain to `server/configs/*_deployment.json`, `server/config.go` (`explorerTxURLs`), `server/networks.go` and a logo in `server/static/images/network-<key>.png`.
+Follow `docs/add-new-network.md`.
 
 ## Conventions
 
