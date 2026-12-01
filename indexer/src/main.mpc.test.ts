@@ -27,6 +27,8 @@ mock.module('./configs', () => ({
     solana: '1',
     chains: { '146': { AssetManager: '0x0000000000000000000000000000000000000000', Assets: {} } },
     enrichChainsFromApi: async () => {},
+    idToChainNameMap: { '146': 'sonic', '133': 'zcash' },
+    RPC_URLS: { '146': 'http://localhost' },
 }));
 mock.module('./handler', () => ({ getHandler }));
 mock.module('./action', () => ({
