@@ -35,7 +35,7 @@ Listing messages
 
 #### Params:
 
--   `limit`: the maximum number of items
+-   `limit`: the maximum number of items (max 1000)
 -   `skip`: starting point within the collection of resource results
 -   `src_network`: _(optional)_ source network
 -   `dest_network`: _(optional)_ dest network
@@ -78,13 +78,3 @@ Get total number of messages
 -   `from_timestamp`: _(optional)_ from block timestamp
 -   `to_timestamp`: _(optional)_ to block timestamp
 -   `status`: _(optional)_ message status, one of values `pending`, `delivered`, `executed`, `rollbacked`
-
-## /rpc/block_height
-
-Get latest block height of networks
-
-#### _GET_ `base_url/rpc/block_height`
-
-#### Params:
-
--   `networks`: _(optional)_ networks separated by `,`, eg: `icon,bsc`...
