@@ -1,0 +1,70 @@
+{{define "content"}}
+<div>
+  <div class="hero -mx-4 px-4 xl:-mx-24 xl:px-24 2xl:-mx-48 2xl:px-48 pb-12 md:pb-14">
+    <div class="py-2 xl:py-6 xl:flex xl:items-end xl:justify-between w-full">
+      <div class="xl:basis-8/12">
+        {{template "headline" (dict "before" "Explore" "accent" "all" "after" "messages" "class" "pb-3")}}
+        {{template "searchBar"}}
+      </div>
+      <div class="mt-4 xl:mt-0 xl:basis-4/12 hidden md:flex flex-row-reverse items-end">
+        <div class="px-4 text-right hidden md:block">
+          <div class="text-xs uppercase tracking-wider text-cherry-brighter mb-1">Total Messages</div>
+          <div class="text-5xl xl:text-6xl font-normal text-soda-bright leading-none tabular-nums" data-total>{{.Total}}</div>
+        </div>
+      </div>
+    </div>
+
+    <details class="md:hidden pt-2 group/filters">
+      <summary class="list-none [&::-webkit-details-marker]:hidden flex items-center justify-between gap-3 text-white">
+        <span class="inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm transition-colors cursor-pointer {{if .ActiveCount}}bg-white border-white text-cherry-dark font-medium hover:bg-almost-white{{else}}border-cherry-bright/60 dark:border-cherry-brighter/80 text-white hover:bg-cherry-dark hover:border-cherry-brighter{{end}}">
+          <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" class="w-4 h-4 shrink-0"><path d="M3 5.5h8M15 5.5h2M3 14.5h2M9 14.5h8"/><circle cx="13" cy="5.5" r="1.8"/><circle cx="7" cy="14.5" r="1.8"/></svg>
+          {{if .ActiveCount}}Filters · {{.ActiveCount}}{{else}}Filters{{end}}
+        </span>
+        <span class="flex items-baseline gap-1.5">
+          <span class="text-xl text-soda-bright leading-none tabular-nums" data-total>{{.Total}}</span>
+          <span class="text-xs uppercase tracking-wider text-cherry-brighter">messages</span>
+        </span>
+      </summary>
+      <div class="filter-panel-in pt-3">{{template "filters" (dict "menus" .Menus "compact" true)}}</div>
+    </details>
+
+    {{template "filters" (dict "menus" .Menus "compact" false)}}
+  </div>
+
+  <div class="relative -mt-10">
+    <div id="live" data-live-url="{{.LiveURL}}" aria-live="off">{{template "live" .List}}</div>
+  </div>
+</div>
+{{end}}
+
+{{define "live"}}{{template "messageList" .}}{{template "pager" .Pager}}{{end}}
+
+{{define "filters"}}
+<div class="flex flex-wrap items-center gap-2 text-white rounded-md {{if .compact}}{{else}}hidden md:flex md:flex-nowrap md:justify-end p-1{{end}}">
+  {{range .menus}}
+  <details class="relative" data-menu>
+    <summary class="list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center gap-1 rounded-full border px-3 text-sm transition-colors {{if $.compact}}h-9{{else}}py-1.5{{end}} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-soda-bright {{if .Active}}bg-white border-white text-cherry-dark font-medium hover:bg-almost-white{{else}}border-cherry-bright/60 dark:border-cherry-brighter/80 text-white hover:bg-cherry-dark hover:border-cherry-brighter{{end}}">
+      {{.Label}}
+      <svg class="ml-1 h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.17l3.71-3.94a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg>
+    </summary>
+    <div class="absolute {{if $.compact}}left-0{{else}}right-0{{end}} z-30 mt-2 rounded-md bg-raised text-fg shadow-overlay {{if .Wide}}min-w-48{{else}}min-w-32{{end}}">
+      {{if .Searchable}}
+      <div class="p-2"><input type="text" data-menu-filter placeholder="Filter networks..." aria-label="Filter networks" class="w-full px-3 py-2 text-sm bg-raised border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-focus text-fg"></div>
+      {{end}}
+      <ul class="py-1 max-h-80 overflow-y-auto text-sm">
+        {{range .Items}}
+        <li{{with .Search}} data-search="{{.}}"{{end}}>
+          <a href="{{.Href}}" rel="nofollow" class="flex items-center justify-start py-2 px-4 cursor-pointer whitespace-nowrap hover:bg-hover {{if .Current}}bg-hover{{end}} {{if .Selected}}bg-menu-selected{{end}}"{{if or .Current .Selected}} aria-current="true"{{end}}>
+            {{with .Icon}}<span class="net-icon w-4 h-4 mr-2"><img alt="" src="{{.}}" width="16" height="16"></span>{{end}}
+            {{with .Pill}}{{template "statusPill" .}}{{else}}{{.Label}}{{end}}
+            {{if .Selected}}<svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" class="hidden dark:block w-4 h-4 ml-auto pl-2 box-content shrink-0"><path fill-rule="evenodd" clip-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0L3.3 9.7a1 1 0 111.4-1.4l3.8 3.8 6.8-6.8a1 1 0 011.4 0z"/></svg>{{end}}
+          </a>
+        </li>
+        {{end}}
+      </ul>
+    </div>
+  </details>
+  {{end}}
+  <a href="/" class="inline-flex items-center rounded-full px-3 text-sm text-white underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-soda-bright {{if .compact}}h-9{{else}}py-1.5{{end}}">Reset</a>
+</div>
+{{end}}

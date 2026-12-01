@@ -1,0 +1,8 @@
+{{define "content"}}
+<div data-hash-scope>
+  {{template "pageTitle" (dict "before" "Message" "accent" "info")}}
+  <div class="relative -mt-10">{{template "messageDetail" .Detail}}</div>
+  {{template "siblings" .Siblings}}
+  {{if .BackLink}}<div class="py-4 flex flex-row-reverse"><a class="hover:underline underline-offset-2 text-sm pr-2" href="/">Back to Messages</a></div>{{end}}
+</div>
+{{end}}

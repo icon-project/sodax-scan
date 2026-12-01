@@ -1,0 +1,9 @@
+{{define "content"}}
+<div data-hash-scope>
+  {{template "pageTitle" (dict "before" "Search" "accent" "hits")}}
+  <div class="relative -mt-10">
+    {{with .Detail}}{{template "messageDetail" .Detail}}{{else}}{{template "messageList" .List}}{{end}}
+  </div>
+  {{with .Detail}}{{template "siblings" .Siblings}}{{end}}
+</div>
+{{end}}

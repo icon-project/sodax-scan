@@ -1,0 +1,10 @@
+{{define "content"}}
+<div role="status" class="py-24 text-center">
+  {{if eq . 404}}
+  <p class="text-base font-medium text-fg">Page not found</p>
+  {{else}}
+  <p class="text-base font-medium text-fg">Something went wrong</p>
+  {{end}}
+  <p class="mt-1 text-sm text-fg-muted">Go back to <a class="underline underline-offset-2 hover:text-fg" href="/">all messages</a>.</p>
+</div>
+{{end}}

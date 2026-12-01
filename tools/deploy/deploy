@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo="$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)"
+compose_file="${SODAX_COMPOSE_FILE:-docker-compose-mainnet.yml}"
+compose=(docker compose -f "$repo/$compose_file")
+
+pull() {
+	echo "==> git pull ($(git -C "$repo" rev-parse --abbrev-ref HEAD))"
+	git -C "$repo" pull --ff-only
+}
+
+adopt_legacy_indexer() {
+	local id project
+	id="$(docker ps -aq --filter name='^sodax-indexer$')"
+	[ -z "$id" ] && return 0
+	project="$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' "$id")"
+	[ -n "$project" ] && return 0
+	read -r -p "A sodax-indexer container exists outside compose. Remove it so compose can take over? [y/N] " answer
+	[[ "$answer" =~ ^[Yy]$ ]] || { echo "Aborted."; exit 1; }
+	docker rm -f "$id" >/dev/null
+}
+
+up() {
+	[[ " $* " == *" indexer "* ]] && adopt_legacy_indexer
+	echo "==> build + start: $*"
+	"${compose[@]}" up -d --build "$@"
+	"${compose[@]}" ps
+}
+
+run() {
+	case "$1" in
+	indexer) pull && up indexer ;;
+	scan) pull && up scan ;;
+	all) pull && up scan indexer ;;
+	status) "${compose[@]}" ps ;;
+	logs) "${compose[@]}" logs -f --tail 100 "${@:2}" ;;
+	*) echo "usage: deploy [indexer|scan|all|status|logs [service]]" >&2; exit 2 ;;
+	esac
+}
+
+if [ $# -gt 0 ]; then
+	run "$@"
+	exit
+fi
+
+echo "sodax-scan deploy ($compose_file)"
+PS3="> "
+options=(
+	"git pull & start indexer"
+	"git pull & start frontend (scan)"
+	"git pull & start all"
+	"status"
+	"logs"
+	"quit"
+)
+select choice in "${options[@]}"; do
+	case "$REPLY" in
+	1) run indexer ;;
+	2) run scan ;;
+	3) run all ;;
+	4) run status ;;
+	5) run logs ;;
+	6) exit 0 ;;
+	*) echo "pick 1-${#options[@]}"; continue ;;
+	esac
+	break
+done

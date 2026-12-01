@@ -1,0 +1,39 @@
+{{define "layout"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}}</title>
+<meta name="description" content="SODAX Scan tracks SODAX transactions across blockchain networks.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F8F3F3">
+<meta property="og:title" content="SODAX Scan · Fast and reliable message tracking">
+<meta property="og:description" content="SODAX Scan tracks SODAX transactions across blockchain networks.">
+<meta property="og:url" content="https://sodaxscan.com">
+<meta property="og:site_name" content="SODAX Scan">
+<meta property="og:image" content="https://sodaxscan.com/images/link-preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="SODAX Scan Preview">
+<meta property="og:locale" content="en_US">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SODAX Scan">
+<meta name="twitter:description" content="SODAX Scan tracks SODAX transactions across blockchain networks.">
+<meta name="twitter:image" content="https://sodaxscan.com/images/link-preview.png">
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inria+Serif&family=Inter:wght@400;500;700&family=Shrikhand&display=swap">
+<link rel="stylesheet" href="{{asset "app.css"}}">
+<script src="{{asset "app.js"}}"></script>
+</head>
+<body class="font-sans text-fg min-h-screen bg-surface">
+{{template "header" .}}
+<main class="px-4 mb-2 xl:px-24 xl:mb-12 2xl:px-48">
+<div class="min-h-[34rem] 2xl:min-h-[46rem]">{{template "content" .Content}}</div>
+</main>
+{{template "apiBanner"}}
+{{template "footer" .}}
+</body>
+</html>{{end}}

@@ -1,0 +1,310 @@
+{{define "header"}}
+<header class="px-4 py-4 xl:px-24 2xl:px-48 w-full bg-header flex items-center md:items-stretch justify-between max-md:gap-3 border-b border-line">
+  <div class="min-w-0">
+    <a class="block rounded-small" href="/" aria-label="SODAX Scan home">
+      <img alt="" class="inline dark:hidden w-36 min-w-0 md:w-64 md:min-w-64 h-[32px] max-md:object-contain max-md:object-left" src="/images/new_logo.svg">
+      <img alt="" class="hidden dark:inline w-36 min-w-0 md:w-64 md:min-w-64 h-[32px] max-md:object-contain max-md:object-left" src="/images/new_logo-on-dark.svg">
+    </a>
+  </div>
+  <div class="flex items-center gap-2 shrink-0">
+    {{if .Assets}}
+    <div class="xl:flex items-center gap-4 px-2 text-sm hidden">
+      <div class="ticker w-full max-w-[820px] 3xl:max-w-6xl inline-flex flex-nowrap overflow-hidden [mask-image:_linear-gradient(to_right,transparent_0,_black_128px,_black_calc(100%-128px),transparent_100%)]">
+        {{template "tickerList" (dict "assets" .Assets "copy" false)}}
+        {{template "tickerList" (dict "assets" .Assets "copy" true)}}
+      </div>
+    </div>
+    {{end}}
+    <div class="xl:mr-1">{{template "themePicker"}}</div>
+    <details class="relative" data-menu>
+      <summary aria-label="SODAX apps" class="list-none [&::-webkit-details-marker]:hidden inline-flex items-center justify-center rounded-small transition-colors duration-150 hover:bg-subtle cursor-pointer max-md:p-2.5 max-md:-m-2.5">
+        <img alt="" src="/images/sodax_logo.svg" width="24" height="24">
+      </summary>
+      <ul class="absolute right-0 z-20 mt-2 min-w-32 py-1 rounded-small bg-raised text-fg text-sm shadow-overlay">
+        <li><a class="block px-4 py-2 hover:bg-hover" href="{{.TestnetURL}}">Testnet</a></li>
+        <li><a class="block px-4 py-2 hover:bg-hover" href="{{.MainnetURL}}">Mainnet</a></li>
+      </ul>
+    </details>
+  </div>
+</header>
+{{end}}
+
+{{define "tickerList"}}
+<ul class="flex shrink-0 items-center justify-start [&_li]:mx-4 animate-infinite-scroll"{{if .copy}} aria-hidden="true"{{end}}>
+  {{range .assets}}
+  <li>
+    <div class="flex items-center gap-1 whitespace-nowrap">
+      <span class="net-icon net-icon-nodisc w-5 h-5"><img alt="" src="{{.Image}}" width="20" height="20" loading="lazy"></span>
+      <span class="sr-only">{{.Symbol}}</span>
+      <span class="tabular-nums">{{.Price}}</span>
+      <span class="tabular-nums text-fg"><span aria-hidden="true" class="{{if .Up}}text-trend-up{{else}}text-trend-down{{end}}">{{if .Up}}▲{{else}}▼{{end}}</span> {{.Change}}</span>
+    </div>
+  </li>
+  {{end}}
+</ul>
+{{end}}
+
+{{define "themePicker"}}
+<div class="tp-root" role="radiogroup" aria-label="Theme" data-theme-picker>
+  <span class="tp-thumb" aria-hidden="true"></span>
+  <button type="button" role="radio" aria-checked="false" aria-label="Light" title="Light" tabindex="-1" data-value="light" class="tp-seg">
+    <svg class="tp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2 M12 20v2 M4.93 4.93l1.41 1.41 M17.66 17.66l1.41 1.41 M2 12h2 M20 12h2 M4.93 19.07l1.41-1.41 M17.66 6.34l1.41-1.41"/></svg>
+  </button>
+  <button type="button" role="radio" aria-checked="false" aria-label="Dark" title="Dark" tabindex="-1" data-value="dark" class="tp-seg">
+    <svg class="tp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+  </button>
+  <button type="button" role="radio" aria-checked="true" aria-label="System" title="System" tabindex="0" data-value="system" class="tp-seg">
+    <svg class="tp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8 M12 16v4"/></svg>
+  </button>
+</div>
+{{end}}
+
+{{define "apiBanner"}}
+<section aria-label="SODAX API" class="px-4 xl:px-24 2xl:px-48 mb-10 xl:mb-14">
+  <a href="https://portal.sodax.com/?utm_source=sodaxscan.com&amp;utm_medium=referral&amp;utm_campaign=api_key&amp;utm_content=footer_banner" target="_blank" rel="noopener" data-cta-location="sodaxscan_footer_banner" class="group max-w-5xl mx-auto flex flex-col sm:flex-row items-start sm:items-center gap-5 sm:gap-8 bg-subtle rounded-large px-6 sm:px-10 py-6 transition-transform duration-200 ease-out hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+    <div class="flex-1 min-w-0 flex flex-col gap-1">
+      <div class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-2">
+        <img src="/images/sodax_logo.svg" alt="" width="24" height="24" class="w-6 h-6 shrink-0 object-contain">
+        <h2 class="m-0 text-[18px] leading-[1.2] font-bold text-fg">Level up your project</h2>
+      </div>
+      <p class="m-0 text-[14px] leading-[1.4] text-fg-muted text-pretty">Ship cross-network features with the SODAX API</p>
+    </div>
+    <span class="inline-flex w-full sm:w-auto justify-center items-center gap-1 h-11 sm:h-10 px-6 rounded-full bg-cherry-soda text-white text-[14px] font-medium whitespace-nowrap transition-colors duration-150 group-hover:bg-cherry-dark">
+      Get your free API key
+      <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:group-hover:translate-x-0"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+      <span class="sr-only">(opens in a new tab)</span>
+    </span>
+  </a>
+</section>
+{{end}}
+
+{{define "footer"}}
+<footer class="bg-footer text-white">
+  <div class="px-4 py-5 xl:px-24 2xl:px-48 flex flex-wrap justify-between items-center gap-x-6 gap-y-3 text-sm">
+    <div class="tabular-nums">© {{.Year}} SODAX Scan</div>
+    <a href="https://github.com/icon-project/sodax-scan" target="_blank" rel="noopener noreferrer" aria-label="SODAX Scan on GitHub (opens in a new tab)" class="inline-flex items-center justify-center w-10 h-10 -m-2 rounded-small transition-colors duration-150 hover:bg-cherry-soda active:bg-cherry-on-cherry focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-soda">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" role="img" aria-hidden="true" focusable="false"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+    </a>
+  </div>
+</footer>
+{{end}}
+
+{{define "headline"}}
+<h1 class="font-serif-heading text-4xl xl:text-5xl text-white tracking-tight leading-tight {{.class}}">{{with .before}}{{.}} {{end}}<span class="font-display italic text-soda-bright">{{.accent}}</span>{{with .after}} {{.}}{{end}}</h1>
+{{end}}
+
+{{define "pageTitle"}}
+<div class="hero -mx-4 px-4 xl:-mx-24 xl:px-24 2xl:-mx-48 2xl:px-48 pb-14">
+  <div class="pt-5 pb-2 xl:pt-10 xl:pb-5 flex items-end justify-between w-full gap-4">
+    {{template "headline" (dict "before" .before "accent" .accent "after" "" "class" "pb-2")}}
+  </div>
+</div>
+{{end}}
+
+{{define "searchBar"}}
+<form action="/messages/search" method="get" role="search">
+  <div class="relative shadow-card rounded-medium w-full">
+    <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+      <svg class="w-6 h-6 text-fg-muted" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10.5 3.75a6.75 6.75 0 1 0 0 13.5 6.75 6.75 0 0 0 0-13.5ZM2.25 10.5a8.25 8.25 0 1 1 14.59 5.28l4.69 4.69a.75.75 0 1 1-1.06 1.06l-4.69-4.69A8.25 8.25 0 0 1 2.25 10.5Z" clip-rule="evenodd"/></svg>
+    </div>
+    <input type="search" id="value" name="value" aria-label="Search by transaction hash or serial number" class="block w-full p-3 pl-10 xl:pl-12 text-sm xl:text-lg bg-sunken text-fg placeholder:text-fg-muted border border-line-strong rounded-medium focus:outline-none focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-soda-bright" placeholder="Search by transaction hash / serial no" required maxlength="256" autocomplete="off">
+  </div>
+</form>
+{{end}}
+
+{{define "statusPill"}}<span class="inline-flex items-center justify-center gap-1.5 text-xs font-medium rounded-full py-1 px-2.5 min-w-24 whitespace-nowrap border border-transparent transition-colors duration-300 {{.Pill}}"><span aria-hidden="true" class="inline-block w-1.5 h-1.5 rounded-full transition-colors duration-300 {{.Dot}}"></span>{{.Label}}</span>{{end}}
+
+{{define "serial"}}{{if .Badge}}<span class="inline-block whitespace-nowrap text-xs font-medium rounded-full px-2 py-0.5 bg-subtle text-fg-muted">{{.Badge}}</span>{{else}}{{.Number}}{{end}}{{end}}
+
+{{define "netIcon"}}<span class="net-icon w-6 h-6"><img alt="{{.alt}}" src="{{.src}}" width="24" height="24"></span>{{end}}
+
+{{define "chain"}}{{if .Key}}<div class="flex items-center gap-2 min-w-0">{{template "netIcon" (dict "alt" "" "src" .Icon)}}<span class="capitalize truncate" title="{{.Name}}">{{.Name}}</span></div>{{else}}<div>-</div>{{end}}{{end}}
+
+{{define "rollback"}}{{with .}}<div class="text-xs text-fg-muted leading-4 flex items-center gap-1" title="{{.Title}}"><span aria-hidden="true">&#8617;</span><span class="sr-only">{{.Title}}:</span><span class="tx-hash" data-hash="{{.Hash}}">{{.Short}}</span></div>{{end}}{{end}}
+
+{{define "routeLeg"}}{{$l := .leg}}{{if $l.Key}}<div class="flex items-center gap-2 min-w-0">{{template "netIcon" (dict "alt" "" "src" $l.Icon)}}<div class="min-w-0"><div class="text-sm font-medium capitalize text-fg leading-5 truncate" title="{{$l.Name}}">{{$l.Name}}</div>{{if $l.Hash}}<div class="text-xs text-fg-muted leading-4"><span class="tx-hash" data-hash="{{$l.Hash}}">{{$l.Short}}</span></div>{{end}}{{template "rollback" .extra}}</div></div>{{else if and (not $l.Hash) (not .extra) (not $l.Network)}}<div class="text-sm text-fg-muted">-</div>{{else}}<div class="min-w-0"><div class="text-sm font-medium text-fg leading-5">{{if $l.Network}}Chain {{$l.Network}}{{else}}Unknown chain{{end}}</div>{{if $l.Hash}}<div class="text-xs text-fg-muted leading-4"><span class="tx-hash" data-hash="{{$l.Hash}}">{{$l.Short}}</span></div>{{end}}{{template "rollback" .extra}}</div>{{end}}{{end}}
+
+{{define "route"}}<div class="grid grid-cols-[minmax(6.5rem,9rem)_minmax(1rem,1fr)_minmax(6.5rem,1fr)] xl:grid-cols-[10.5rem_minmax(2rem,1fr)_minmax(10.5rem,1fr)] items-center gap-x-2 xl:gap-x-3 min-w-0">{{template "routeLeg" (dict "leg" .Src "extra" nil)}}<span aria-hidden="true" class="text-fg-muted leading-none text-center">&rarr;</span>{{template "routeLeg" (dict "leg" .Dst "extra" .Rollback)}}</div>{{end}}
+
+{{define "cardSrc"}}{{if .Fill}}{{template "chain" .Src}}{{else if .Src.Hash}}<div class="flex items-center gap-2 min-w-0">{{if .Src.Key}}{{template "netIcon" (dict "alt" .Src.Name "src" .Src.Icon)}}{{end}}<div class="hover:underline inline-block"><span class="tx-hash" data-hash="{{.Src.Hash}}">{{.Src.Short}}</span></div></div>{{else}}<div>-</div>{{end}}{{end}}
+
+{{define "cardDstLeg"}}{{$l := .Dst}}{{if $l.Key}}{{if $l.Hash}}<div class="flex items-center gap-2">{{template "netIcon" (dict "alt" $l.Name "src" $l.Icon)}}<div class="hover:underline inline-block"><span class="tx-hash" data-hash="{{$l.Hash}}">{{$l.Short}}</span></div></div>{{else}}{{template "chain" $l}}{{end}}{{else if $l.Network}}<div class="flex items-center gap-2"><span class="text-fg">Chain {{$l.Network}}</span>{{if $l.Hash}}<div class="hover:underline inline-block"><span class="tx-hash" data-hash="{{$l.Hash}}">{{$l.Short}}</span></div>{{end}}</div>{{else if $l.Hash}}<div class="hover:underline inline-block"><span class="tx-hash" data-hash="{{$l.Hash}}">{{$l.Short}}</span></div>{{else}}<div class="text-fg-muted">-</div>{{end}}{{end}}
+
+{{define "cardDst"}}{{if .Fill}}{{template "chain" .Dst}}{{else if .Rollback}}<div class="flex flex-col gap-0.5">{{template "cardDstLeg" .}}{{template "rollback" .Rollback}}</div>{{else}}{{template "cardDstLeg" .}}{{end}}{{end}}
+
+{{define "emptyState"}}
+<div role="status" class="flex flex-col items-center justify-center gap-3 px-4 py-16 text-center bg-raised rounded-regular shadow-card">
+  {{if .Error}}
+  <p class="text-base font-medium text-fg">Messages could not be loaded</p>
+  <p class="text-sm text-fg-muted">Retrying shortly. Refresh the page if this persists.</p>
+  {{else if .FiltersActive}}
+  <p class="text-base font-medium text-fg">No messages match these filters</p>
+  <p class="text-sm text-fg-muted">Try removing a filter to see more results.</p>
+  <a href="{{.ResetHref}}" class="mt-1 inline-flex items-center justify-center h-10 px-5 rounded-full bg-cherry-soda text-white text-sm font-medium transition-colors duration-150 hover:bg-cherry-dark active:bg-cherry-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">Reset filters</a>
+  {{else}}
+  <p class="text-base font-medium text-fg">No messages found</p>
+  <p class="text-sm text-fg-muted">Check back in a moment or try a different search.</p>
+  {{end}}
+</div>
+{{end}}
+
+{{define "messageList"}}
+<div class="py-2">
+{{if not .Items}}{{template "emptyState" .}}{{else}}
+  <div class="md:relative md:overflow-x-auto md:shadow-card md:rounded-regular">
+    <ul class="md:hidden flex flex-col gap-2 list-none p-0 m-0">
+      {{range .Items}}
+      <li data-row-id="{{.ID}}">
+        <a href="/messages/{{.ID}}" class="block min-w-0 bg-raised rounded-regular shadow-card p-4 active:bg-hover hover:bg-hover">
+          <div class="flex items-center justify-between gap-2">
+            {{template "statusPill" .Status}}
+            <span class="text-xs text-fg-muted tabular-nums whitespace-nowrap">{{.Ago}} ago</span>
+          </div>
+          <div class="mt-3 text-sm grid grid-cols-[8rem_minmax(1.5rem,1fr)_minmax(8rem,1fr)] items-center gap-x-2 min-w-0">
+            <div class="min-w-0">{{template "cardSrc" .}}</div>
+            <span aria-hidden="true" class="text-fg-muted text-center">&rarr;</span>
+            <div class="min-w-0">{{template "cardDst" .}}</div>
+          </div>
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-fg-muted">
+            <span class="tabular-nums">{{template "serial" .Serial}}</span>
+            <span class="break-all">{{.Action}}</span>
+          </div>
+        </a>
+      </li>
+      {{end}}
+    </ul>
+    <div class="hidden md:block">
+      <div class="table w-full border-collapse min-h-32 bg-raised">
+        <div class="table-header-group">
+          <div class="table-row uppercase text-left text-xs tracking-wide text-fg-muted bg-header border-b border-line">
+            <div class="table-cell px-3 py-3 xl:px-4">Status</div>
+            <div class="table-cell px-3 py-3 xl:px-4">ID / Type</div>
+            <div class="table-cell px-3 py-3 xl:px-4">Route</div>
+            <div class="table-cell px-3 py-3 xl:px-4">Action</div>
+            <div class="table-cell px-3 py-3 xl:px-4 text-right">Created</div>
+          </div>
+        </div>
+        <div class="table-row-group">
+          {{range .Items}}
+          <a data-row-id="{{.ID}}" class="group table-row bg-raised hover:bg-hover border-b border-line h-[52px]" href="/messages/{{.ID}}">
+            <div class="relative table-cell align-middle px-3 py-2 xl:px-4 before:absolute before:left-0 before:inset-y-0 before:w-[3px] before:bg-cherry-soda before:opacity-0 before:transition-opacity before:duration-150 before:ease-out group-hover:before:opacity-100">{{template "statusPill" .Status}}</div>
+            <div class="table-cell align-middle px-3 py-2 xl:px-4 tabular-nums">{{template "serial" .Serial}}</div>
+            <div class="table-cell align-middle px-3 py-2 xl:px-4">{{template "route" .}}</div>
+            <div class="table-cell align-middle px-3 py-2 xl:px-4 whitespace-nowrap">{{.Action}}</div>
+            <div class="table-cell align-middle px-3 py-2 xl:px-4 text-right tabular-nums whitespace-nowrap text-fg-muted">{{.Ago}} ago</div>
+          </a>
+          {{end}}
+        </div>
+      </div>
+    </div>
+  </div>
+{{end}}
+</div>
+{{end}}
+
+{{define "pageControl"}}{{if .disabled}}<span role="link" aria-disabled="true" aria-label="{{.label}}" class="inline-flex items-center justify-center w-10 h-10 rounded-small border border-line bg-header text-fg-disabled cursor-not-allowed">{{template "chevron" .icon}}</span>{{else}}<a aria-label="{{.label}}" href="{{.href}}" class="inline-flex items-center justify-center w-10 h-10 rounded-small border border-line-control bg-raised text-fg transition-colors duration-150 hover:bg-hover active:bg-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">{{template "chevron" .icon}}</a>{{end}}{{end}}
+
+{{define "chevron"}}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{if eq . "first"}}m18.75 4.5-7.5 7.5 7.5 7.5m-6-15L5.25 12l7.5 7.5{{else if eq . "prev"}}M15.75 19.5 8.25 12l7.5-7.5{{else if eq . "next"}}m8.25 4.5 7.5 7.5-7.5 7.5{{else}}m5.25 4.5 7.5 7.5-7.5 7.5m6-15 7.5 7.5-7.5 7.5{{end}}"/></svg>{{end}}
+
+{{define "pager"}}{{with .}}
+<nav aria-label="Pagination" class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-4 px-1 text-sm text-fg">
+  <div class="flex items-center gap-1.5">
+    {{template "pageControl" (dict "label" "First page" "icon" "first" "href" .First "disabled" .AtStart)}}
+    {{template "pageControl" (dict "label" "Previous page" "icon" "prev" "href" .Prev "disabled" .AtStart)}}
+    <span aria-current="page" class="px-2 tabular-nums whitespace-nowrap">Page {{.Page}} of {{.Total}}</span>
+    {{template "pageControl" (dict "label" "Next page" "icon" "next" "href" .Next "disabled" .AtEnd)}}
+    {{template "pageControl" (dict "label" "Last page" "icon" "last" "href" .Last "disabled" .AtEnd)}}
+  </div>
+  <form action="{{.Action}}" method="get" class="flex items-center gap-1 text-fg-muted">
+    {{range .Hidden}}<input type="hidden" name="{{.Key}}" value="{{.Value}}">{{end}}
+    <label class="flex items-center gap-1">
+      <span>Rows</span>
+      <select name="ps" data-autosubmit class="h-10 min-w-[4.5rem] rounded-small border border-transparent bg-transparent px-2 text-fg cursor-pointer transition-colors duration-150 hover:bg-hover hover:border-line-control focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+        {{$size := .Size}}{{range .Sizes}}<option value="{{.}}"{{if eq . $size}} selected{{end}}>{{.}}</option>{{end}}
+      </select>
+    </label>
+    <noscript><button type="submit" class="h-10 px-3 rounded-small border border-line-control text-fg">Go</button></noscript>
+  </form>
+</nav>
+{{end}}{{end}}
+
+{{define "copyButton"}}
+<span class="relative inline-flex items-center shrink-0">
+  <button type="button" data-copy="{{.value}}" aria-label="{{.label}}" class="inline-flex items-center justify-center w-8 h-8 max-md:w-11 max-md:h-11 rounded-small text-fg-muted [transition:transform_100ms_ease-out,color_150ms_ease-out,background-color_150ms_ease-out] active:scale-95 hover:bg-hover hover:text-fg active:bg-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus">
+    <svg data-copy-icon width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75"/></svg>
+    <svg data-copied-icon class="hidden icon-pop text-trend-up" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
+  </button>
+  <span aria-hidden="true" data-copied-tip class="absolute right-0 bottom-full mb-1 z-10 rounded-small bg-espresso px-2 py-1 text-xs text-white whitespace-nowrap pointer-events-none transition-opacity duration-150 ease-out opacity-0">Copied</span>
+  <span role="status" aria-live="polite" class="sr-only" data-copied-live></span>
+</span>
+{{end}}
+
+{{define "hashLink"}}{{if not .Hash}}<div>-</div>{{else}}<div class="flex items-center gap-2 min-w-0">{{if .Key}}{{template "netIcon" (dict "alt" .Name "src" .Icon)}}{{end}}{{if .Linkable}}<div class="flex items-center gap-1 max-md:min-w-0"><a class="hover:underline inline-block max-md:min-w-0 max-md:break-all" href="{{.Href}}" target="_blank" rel="noopener noreferrer"><span class="tx-hash" data-hash="{{.Hash}}">{{.Hash}}</span></a>{{template "copyButton" (dict "value" .Hash "label" "Copy hash")}}</div>{{else}}<div class="hover:underline inline-block"><span class="tx-hash" data-hash="{{.Hash}}">{{.Hash}}</span></div>{{end}}</div>{{end}}{{end}}
+
+{{define "detailRow"}}
+<div class="grid gap-1 px-4 py-3 md:grid-cols-[11rem_minmax(0,1fr)] md:gap-6 md:px-6 xl:grid-cols-[14rem_minmax(0,1fr)] border-b border-line last:border-b-0">
+  <dt class="text-sm font-medium text-fg-muted md:pt-0.5">{{.}}</dt>
+{{end}}
+
+{{define "detailTime"}}{{if .Relative}}<div>{{.Relative}}</div><div class="text-sm text-fg-muted">{{.UTC}}</div>{{else}}<span class="text-fg-muted">—</span>{{end}}{{end}}
+
+{{define "groupTitle"}}<h3 class="px-4 py-2 md:px-6 text-xs font-medium text-fg-muted bg-header border-b border-line">{{.}}</h3>{{end}}
+
+{{define "messageDetail"}}
+<div class="py-2 flex flex-col">
+  <div class="bg-raised rounded-regular shadow-card overflow-hidden">
+    <div class="flex items-center justify-between gap-3 px-4 py-4 md:px-6 border-b border-line">
+      <h2 class="text-lg font-bold text-fg">Message detail</h2>
+      <div class="shrink-0">{{template "statusPill" .Status}}</div>
+    </div>
+    <section>
+      {{template "groupTitle" "Identifiers"}}
+      <dl class="m-0">
+        {{if .IsMpc}}{{with .MpcID}}{{template "detailRow" "MPC ID"}}<dd class="m-0 min-w-0 text-fg [overflow-wrap:anywhere]">{{.}}</dd></div>{{end}}{{end}}
+        {{template "detailRow" "Serial no"}}<dd class="m-0 min-w-0 text-fg [overflow-wrap:anywhere] tabular-nums">{{template "serial" .Serial}}</dd></div>
+        {{with .IntentHash}}{{template "detailRow" "Intent hash"}}<dd class="m-0 min-w-0 text-fg [overflow-wrap:anywhere]"><span class="inline-flex items-center gap-1 max-w-full"><a class="tx-hash hover:underline underline-offset-2 min-w-0 break-all" href="/messages/search?value={{.}}">{{.}}</a>{{template "copyButton" (dict "value" . "label" "Copy intent hash")}}</span></dd></div>{{end}}
+      </dl>
+    </section>
+    <section>
+      {{template "groupTitle" "Route and hashes"}}
+      <dl class="m-0">
+        {{template "detailRow" "Source transaction hash"}}<dd class="m-0 min-w-0 text-fg [overflow-wrap:anywhere]">{{if .Fill}}{{template "chain" .SrcChain}}{{else}}{{template "hashLink" .Src}}{{end}}</dd></div>
+        {{if .IsMpc}}
+          {{range .Steps}}{{template "detailRow" .Label}}<dd class="m-0 min-w-0 text-fg [overflow-wrap:anywhere]">{{if .Reached}}{{template "hashLink" .Link}}{{else}}<span class="text-fg-muted">Pending</span>{{end}}</dd></div>{{end}}
+        {{else}}
+          {{template "detailRow" "Destination transaction hash"}}<dd class="m-0 min-w-0 text-fg [overflow-wrap:anywhere]">{{if .Fill}}{{template "chain" .DstChain}}{{else}}{{template "hashLink" .Dst}}{{end}}</dd></div>
+        {{end}}
+      </dl>
+    </section>
+    <section>
+      {{template "groupTitle" (or (and .IsMpc "Action") "Action and fee")}}
+      <dl class="m-0">
+        {{template "detailRow" "Action"}}<dd class="m-0 min-w-0 text-fg [overflow-wrap:anywhere]">{{or .Action "—"}}</dd></div>
+        {{if not .IsMpc}}
+          {{with .Fee}}{{template "detailRow" "Transaction fee"}}<dd class="m-0 min-w-0 text-fg [overflow-wrap:anywhere] tabular-nums">{{.}}</dd></div>{{end}}
+          {{with .Slippage}}{{template "detailRow" "Slippage"}}<dd class="m-0 min-w-0 text-fg [overflow-wrap:anywhere] tabular-nums">{{.}}</dd></div>{{end}}
+        {{end}}
+      </dl>
+    </section>
+    <section>
+      {{template "groupTitle" "Timestamps"}}
+      <dl class="m-0">
+        {{template "detailRow" "Created"}}<dd class="m-0 min-w-0 text-fg [overflow-wrap:anywhere] tabular-nums">{{template "detailTime" .Created}}</dd></div>
+        {{template "detailRow" "Last updated"}}<dd class="m-0 min-w-0 text-fg [overflow-wrap:anywhere] tabular-nums">{{template "detailTime" .Updated}}</dd></div>
+      </dl>
+    </section>
+  </div>
+</div>
+{{end}}
+
+{{define "siblingsBody"}}
+<h2 class="px-1 pb-3 text-lg font-bold text-fg">Related intent messages{{with .Items}} ({{len .}}){{end}}</h2>
+{{if .Items}}{{template "messageList" .}}{{else}}<div class="px-4 py-6 md:px-6 bg-raised rounded-regular shadow-card text-sm text-fg-muted">No related intent messages yet.</div>{{end}}
+{{end}}
+
+{{define "siblings"}}{{with .}}
+<div class="mt-8" data-hash-scope>
+  <div data-siblings{{if .YoungUntil}} data-siblings-url="{{.URL}}" data-young-until="{{.YoungUntil}}"{{end}}>{{template "siblingsBody" .}}</div>
+  {{if .YoungUntil}}<div class="px-1 py-2 text-xs text-fg-muted tabular-nums" data-siblings-status>Watching for new siblings</div>{{end}}
+</div>
+{{end}}{{end}}

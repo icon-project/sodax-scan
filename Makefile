@@ -11,7 +11,11 @@ $(ADDCHAIN_BIN): $(wildcard $(ADDCHAIN_DIR)/*.go) $(ADDCHAIN_DIR)/go.mod
 	@echo "Building addchain"
 	@cd $(ADDCHAIN_DIR) && go build -o bin/addchain .
 
-.PHONY: add-chain run-docker-testnet stop-docker-testnet build-docker-testnet run-docker-mainnet stop-docker-mainnet build-docker-mainnet
+.PHONY: add-chain install-deploy run-docker-testnet stop-docker-testnet build-docker-testnet run-docker-mainnet stop-docker-mainnet build-docker-mainnet
+
+install-deploy:
+	@sudo ln -sf $(CURDIR)/tools/deploy/deploy /usr/local/bin/deploy
+	@echo "Installed: run 'deploy' (SODAX_COMPOSE_FILE=docker-compose-testnet.yml for testnet)"
 
 run-docker-testnet:
 	@echo "Starting xcallscan on testnet (dev)"
