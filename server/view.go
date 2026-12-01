@@ -47,18 +47,18 @@ func isMpcTransaction(r Row) bool { return r != nil && field(r, "mpc_id") != "" 
 
 func isSolverFill(r Row) bool { return r != nil && field(r, "action_type") == "SolverMarketPlaceFill" }
 
-type Pill struct{ Pill, Dot, Label string }
+type Pill struct{ Pill, Label string }
 
 var statusPills = map[string]Pill{
-	"executed":   {Pill: "bg-st-executed text-st-executed-fg", Dot: "bg-st-executed-dot"},
-	"failed":     {Pill: "bg-st-failed text-st-failed-fg", Dot: "bg-st-failed-dot"},
-	"rollbacked": {Pill: "bg-st-rollbacked text-st-rollbacked-fg", Dot: "bg-st-rollbacked-dot"},
-	"delivered":  {Pill: "bg-st-delivered text-st-delivered-fg", Dot: "bg-st-delivered-dot"},
-	"attested":   {Pill: "bg-st-attested text-st-attested-fg", Dot: "bg-st-attested-dot"},
-	"pending":    {Pill: "bg-st-pending text-st-pending-fg !border-st-pending-border", Dot: "bg-transparent border border-fg-subtle"},
+	"executed":   {Pill: "executed"},
+	"failed":     {Pill: "failed"},
+	"rollbacked": {Pill: "rollbacked"},
+	"delivered":  {Pill: "delivered"},
+	"attested":   {Pill: "attested"},
+	"pending":    {Pill: "pending"},
 }
 
-var statusPillFallback = Pill{Pill: "bg-st-fallback text-st-fallback-fg", Dot: "bg-st-fallback-dot"}
+var statusPillFallback = Pill{Pill: "fallback"}
 
 func statusPill(status string) Pill {
 	s := strings.ToLower(status)
