@@ -97,27 +97,56 @@ if [ $# -gt 0 ]; then
 	exit
 fi
 
-echo "sodax-scan deploy ($compose_file)"
-PS3="> "
-options=(
-	"git pull & start indexer"
+labels=(
+	"git pull & start everything"
 	"git pull & start frontend (scan)"
-	"git pull & start all"
+	"git pull & start indexer"
 	"smoke test"
 	"status"
 	"logs"
 	"quit"
 )
-select choice in "${options[@]}"; do
-	case "$REPLY" in
-	1) run indexer ;;
-	2) run scan ;;
-	3) run all ;;
-	4) run smoke ;;
-	5) run status ;;
-	6) run logs ;;
-	7) exit 0 ;;
-	*) echo "pick 1-${#options[@]}"; continue ;;
-	esac
-	break
-done
+actions=(all scan indexer smoke status logs quit)
+
+numbered_menu() {
+	local i
+	for i in "${!labels[@]}"; do printf '  %d) %s\n' $((i + 1)) "${labels[$i]}"; done
+	read -r -p "> " i
+	[[ "$i" =~ ^[0-9]+$ ]] && [ "$i" -ge 1 ] && [ "$i" -le ${#labels[@]} ] || exit 2
+	choice="${actions[$((i - 1))]}"
+}
+
+arrow_menu() {
+	local selected=0 n=${#labels[@]} key i
+	tput civis 2>/dev/null || true
+	trap 'tput cnorm 2>/dev/null || true' EXIT
+	while true; do
+		for i in "${!labels[@]}"; do
+			if [ "$i" -eq "$selected" ]; then
+				printf '  \e[7m > %s \e[0m\e[K\n' "${labels[$i]}"
+			else
+				printf '    %s\e[K\n' "${labels[$i]}"
+			fi
+		done
+		IFS= read -rsn1 key || exit 1
+		if [ "$key" = $'\e' ]; then
+			IFS= read -rsn2 -t 1 key || true
+		fi
+		case "$key" in
+		'[A' | k) selected=$(((selected - 1 + n) % n)) ;;
+		'[B' | j) selected=$(((selected + 1) % n)) ;;
+		'') break ;;
+		q) selected=$((n - 1)) && break ;;
+		[1-9]) if [ "$key" -le "$n" ]; then selected=$((key - 1)) && break; fi ;;
+		esac
+		printf '\e[%dA' "$n"
+	done
+	tput cnorm 2>/dev/null || true
+	choice="${actions[$selected]}"
+}
+
+echo "sodax-scan deploy ($compose_file)  ↑/↓ or j/k, Enter to run, q to quit"
+if [ -t 0 ] && [ -t 1 ]; then arrow_menu; else numbered_menu; fi
+[ "$choice" = quit ] && exit 0
+echo
+run "$choice"
