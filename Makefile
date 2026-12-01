@@ -2,6 +2,7 @@
 
 install-deploy:
 	@sudo ln -sf $(CURDIR)/tools/deploy/deploy /usr/local/bin/deploy
+	@grep -qF 'tools/deploy/WELCOME.md' ~/.bashrc 2>/dev/null || echo '[ -t 1 ] && cat $(CURDIR)/tools/deploy/WELCOME.md' >> ~/.bashrc
 	@echo "Installed: run 'deploy' (SODAX_COMPOSE_FILE=docker-compose-testnet.yml for testnet)"
 
 run-docker-testnet:
