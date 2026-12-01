@@ -1,80 +1,94 @@
-# xcallscan APIs
+# SODAX Scan API
 
-This documentation describes how to use the `xcallscan` REST APIs
-
-## Network Supported
-
-| Name                | Id            |
-| ------------------- | ------------- |
-| ICON                | icon          |
-| Havah               | havah         |
-| Binance Smart Chain | bsc           |
-| Ethereum            | eth2          |
-| Avalanche           | avax          |
-| Base                | base          |
-| Arbitrum            | arbitrum      |
-| Optimism            | optimism      |
-| Polygon             | polygon       |
-| Neutron             | ibc_neutron   |
-| Injective           | ibc_injective |
-| Sui                 | sui           |
-| Stellar             | stellar       |
-| Solana              | solana        |
+Read-only JSON API served by the `server/` binary.
 
 ## Base URLs
 
-#### Mainnet: https://xcallscan.xyz/api
+- Mainnet: `https://sodaxscan.com/api`
+- Testnet: `https://testnet.sodaxscan.com/api`
 
-#### Testnet: https://testnet.xcallscan.xyz/api
+Rate limit: 10 requests/s per IP (burst 20), 20 concurrent connections. Over the limit returns `429`.
 
-## /messages
+## Networks
 
-Listing messages
+Network filters take the chain's network id (nid), not its name. Mainnet ids:
 
-#### _GET_ `base_url/messages`
+| Network | nid |
+| --- | --- |
+| Avalanche | `6` |
+| Sui | `21` |
+| NEAR | `15` |
+| Sonic | `146` |
+| ICON | `1768124270` |
+| Injective | `19` |
+| Stellar | `27` |
+| Solana | `1` |
+| Stacks | `60` |
+| Base | `30` |
+| Optimism | `24` |
+| Polygon | `5` |
+| Arbitrum | `23` |
+| BNB Chain | `4` |
+| Nibiru | `7235938` |
+| HyperEVM | `26745` |
+| LightLink | `27756` |
+| Ethereum | `2` |
+| Redbelly | `726564` |
+| Kaia | `27489` |
+| Bitcoin | `627463` |
+| Aleo | `6694886634401` |
+| Hedera | `18501` |
+| Robinhood Chain | `21071` |
+| Monad | `48` |
+| XRP Ledger | `66` |
+| Zcash | `133` |
+| TON | `607` |
+| TRON | `728126428` |
+| Cardano | `1815` |
 
-#### Params:
+## Statuses
 
--   `limit`: the maximum number of items (max 1000)
--   `skip`: starting point within the collection of resource results
--   `src_network`: _(optional)_ source network
--   `dest_network`: _(optional)_ dest network
--   `src_address`: _(optional)_ sender address
--   `dest_address`: _(optional)_ recipient address
--   `from_timestamp`: _(optional)_ from block timestamp
--   `to_timestamp`: _(optional)_ to block timestamp
--   `status`: _(optional)_ message status, one of values `pending`, `delivered`, `executed`, `rollbacked`
+`pending`, `attested`, `delivered`, `executed`, `failed`, `rollbacked`
 
-## /messages/:id
+## GET /messages
 
-Get message by id
+List messages, newest first.
 
-#### _GET_ `base_url/messages/:id`
+Params:
 
-#### Params:
+- `skip`: offset, default `0`
+- `limit`: page size, default `10`, max `1000`
+- `status`: _(optional)_ one status
+- `src_network`, `dest_network`: _(optional)_ nids separated by `,`, eg `146,1768124270`
+- `src_address`, `dest_address`: _(optional)_ sender / recipient address (case-insensitive)
+- `from_timestamp`, `to_timestamp`: _(optional)_ unix seconds
+- `action_type`: _(optional)_ separated by `,`: `SendMsg`, `Transfer`, `Borrow`, `Supply`, `Deposit`, `Withdraw`, `CreateIntent`, `CancelIntent`, `IntentFilled`, `Migration`, `Reverted`, `SolverMarketPlaceFill`
+- `intent_tx_hash`: _(optional)_ all messages of one intent
+- `kind`: _(optional)_ `relay`, `mpc`, `hub` or `solver`
 
--   `:id`: message id
+Response: `{"data": [...], "meta": {"urls": {"tx": {"<nid>": "<explorer tx url>"}}, "pagination": {"total": <pages>, "size": <limit>, "number": <page>}, "time": <unix>}}`
 
-## /search
+## GET /messages/:id
 
-Search messages by tx hash or serial number
+One message with full detail fields. `data` is an array with zero or one item.
 
-#### _GET_ `base_url/search`
+## GET /search
 
-#### Params:
+Params:
 
--   `value`: tx hash OR sn
+- `value`: tx hash (source, destination, response, rollback or intent) or serial number
 
-## /statistics/total_messages
+## GET /statistics/total_messages
 
-Get total number of messages
+Count of messages (events, not intents).
 
-#### _GET_ `base_url/statistics/total_messages`
+Params:
 
-#### Params:
+- `status`, `src_address`, `dest_address`, `from_timestamp`, `to_timestamp`: _(optional)_ as above
+- `src_networks`, `dest_networks`: _(optional)_ nids separated by `,`. When set, the response is broken down per network: `{"data": {"src_networks": {"<nid>": {"total": n}}}}`
 
--   `src_networks`: _(optional)_ source networks separated by `,`, eg: `icon,bsc`...
--   `dest_networks`: _(optional)_ destination networks separated by `,`, eg: `icon,bsc`...
--   `from_timestamp`: _(optional)_ from block timestamp
--   `to_timestamp`: _(optional)_ to block timestamp
--   `status`: _(optional)_ message status, one of values `pending`, `delivered`, `executed`, `rollbacked`
+Without network params: `{"data": {"total": n}}`
+
+## Errors
+
+Invalid input returns `400` with `{"error": "<message>"}`.
