@@ -3,7 +3,14 @@ set -euo pipefail
 
 repo="$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)"
 compose_file="${SODAX_COMPOSE_FILE:-docker-compose-mainnet.yml}"
-compose=(docker compose -f "$repo/$compose_file")
+if docker compose version >/dev/null 2>&1; then
+	compose=(docker compose -f "$repo/$compose_file")
+elif command -v docker-compose >/dev/null; then
+	compose=(docker-compose -f "$repo/$compose_file")
+else
+	echo "Neither 'docker compose' nor 'docker-compose' is installed." >&2
+	exit 1
+fi
 
 pull() {
 	echo "==> git pull ($(git -C "$repo" rev-parse --abbrev-ref HEAD))"
