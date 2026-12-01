@@ -48,6 +48,15 @@ deploy all        # or: indexer | scan | smoke | status | logs [service]
 - `localhost:5432` in local `.env` files is usually an SSH tunnel to the **live production DB**. Any script that writes runs against prod. Read-only queries only unless explicitly asked.
 - `server/` reads `PG*` env vars. The indexer and its scripts read `DB_*`; using `PG*` there fails with a SCRAM error.
 
+## Database load
+
+The `messages` table lives on the shared relayer RDS instance (`v3-mainnet-relayer-db`, small burstable class). On 2026-12-01 the server pushed it to ~78% CPU and drained its CPU credits within an hour of going live. Two settings in `server/store.go` fixed it and are locked by `server/db_guard_test.go`:
+
+- `dbQueryExecMode = pgx.QueryExecModeExec`: plans every query with its real parameters. pgx's default statement cache lets Postgres switch the list and count queries to generic plans that scan the whole table on every 2s poll.
+- `dbMaxConns = 4`: caps how much parallel load the server can put on the DB.
+
+Do not change either value, and do not edit the guard test to make it pass. If the server genuinely needs more DB capacity, upgrade the RDS instance first, then change the values in the same PR with the owner's sign-off. After any change to server queries or polling, watch RDS CPU and DBLoad for a few minutes after deploy.
+
 ## Domain notes
 
 - A row in `messages` is one event, not one intent. Relayer rows have `sn`; hub-only rows have `sn IS NULL`. Both kinds share `intent_tx_hash`.

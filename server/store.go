@@ -21,13 +21,26 @@ type Store struct {
 	counts *countCache
 }
 
-func newStore(ctx context.Context) (*Store, error) {
+const (
+	dbMaxConns      = 4
+	dbQueryExecMode = pgx.QueryExecModeExec
+)
+
+func dbPoolConfig() (*pgxpool.Config, error) {
 	cfg, err := pgxpool.ParseConfig("")
 	if err != nil {
 		return nil, err
 	}
-	cfg.ConnConfig.DefaultQueryExecMode = pgx.QueryExecModeExec
-	cfg.MaxConns = 4
+	cfg.ConnConfig.DefaultQueryExecMode = dbQueryExecMode
+	cfg.MaxConns = dbMaxConns
+	return cfg, nil
+}
+
+func newStore(ctx context.Context) (*Store, error) {
+	cfg, err := dbPoolConfig()
+	if err != nil {
+		return nil, err
+	}
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return nil, err
