@@ -114,13 +114,13 @@ func (w *Web) funcs() template.FuncMap {
 }
 
 func (w *Web) routes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /{$}", w.html(w.index))
-	mux.HandleFunc("GET /messages", w.html(w.feed))
-	mux.HandleFunc("GET /messages/{$}", w.html(w.feed))
-	mux.HandleFunc("GET /messages/search", w.html(w.search))
-	mux.HandleFunc("GET /messages/{id}", w.html(w.message))
-	mux.HandleFunc("GET /fragments/messages", w.html(w.liveFragment))
-	mux.HandleFunc("GET /fragments/siblings", w.html(w.siblingsFragment))
+	mux.HandleFunc("GET /{$}", w.html(w.shared(listCacheSeconds, w.index)))
+	mux.HandleFunc("GET /messages", w.html(w.shared(listCacheSeconds, w.feed)))
+	mux.HandleFunc("GET /messages/{$}", w.html(w.shared(listCacheSeconds, w.feed)))
+	mux.HandleFunc("GET /messages/search", w.html(w.shared(listCacheSeconds, w.search)))
+	mux.HandleFunc("GET /messages/{id}", w.html(w.shared(listCacheSeconds, w.message)))
+	mux.HandleFunc("GET /fragments/messages", w.html(w.shared(listCacheSeconds, w.liveFragment)))
+	mux.HandleFunc("GET /fragments/siblings", w.html(w.shared(listCacheSeconds, w.siblingsFragment)))
 	w.adminRoutes(mux)
 	mux.Handle("GET /static/", w.staticFiles(http.StripPrefix("/static/", http.FileServerFS(w.static))))
 	mux.Handle("GET /images/", w.staticFiles(http.FileServerFS(w.static)))
@@ -130,6 +130,21 @@ func (w *Web) routes(mux *http.ServeMux) {
 }
 
 var errNotFound = errors.New("not found")
+
+const (
+	pageCacheHeader      = "X-Accel-Expires"
+	listCacheSeconds     = 5
+	finishedCacheSeconds = 600
+)
+
+func (w *Web) shared(seconds int, h func(http.ResponseWriter, *http.Request) error) func(http.ResponseWriter, *http.Request) error {
+	return func(rw http.ResponseWriter, r *http.Request) error {
+		if !w.admin.isAdmin(r) {
+			rw.Header().Set(pageCacheHeader, strconv.Itoa(seconds))
+		}
+		return h(rw, r)
+	}
+}
 
 const contentSecurityPolicy = "default-src 'self'; " +
 	"img-src 'self' data: https://assets.coingecko.com https://coin-images.coingecko.com; " +
@@ -166,9 +181,13 @@ func (w *Web) html(h func(http.ResponseWriter, *http.Request) error) http.Handle
 		if err == nil {
 			return
 		}
+		rw.Header().Del(pageCacheHeader)
 		status := http.StatusInternalServerError
 		if errors.Is(err, errNotFound) {
 			status = http.StatusNotFound
+		} else if errors.Is(err, errBusy) {
+			status = http.StatusServiceUnavailable
+			rw.Header().Set("Retry-After", "2")
 		} else {
 			log.Printf("web %s: %v", r.URL.Path, err)
 		}
@@ -177,7 +196,9 @@ func (w *Web) html(h func(http.ResponseWriter, *http.Request) error) http.Handle
 			return
 		}
 		title := "Page not found · SODAX Scan"
-		if status != http.StatusNotFound {
+		if status == http.StatusServiceUnavailable {
+			title = "Busy, try again in a moment · SODAX Scan"
+		} else if status != http.StatusNotFound {
 			title = "Something went wrong · SODAX Scan"
 		}
 		if err := w.render(rw, status, "notfound", w.page(r, title, status)); err != nil {
@@ -586,6 +607,10 @@ func (w *Web) message(rw http.ResponseWriter, r *http.Request) error {
 	d := w.view.detail(row, intent)
 	d.Resubmit = w.resubmitFor(r, row, r.URL.RequestURI())
 	data := DetailData{Detail: d, Siblings: w.siblings(r.Context(), intent, d.ID, d.CreatedSec, nil), BackLink: true}
+	settled := data.Siblings == nil || (data.Siblings.YoungUntil == 0 && len(data.Siblings.Items) > 0)
+	if rw.Header().Get(pageCacheHeader) != "" && settled && !strings.EqualFold(field(row, "status"), "pending") {
+		rw.Header().Set(pageCacheHeader, strconv.Itoa(finishedCacheSeconds))
+	}
 	return w.render(rw, http.StatusOK, "detail", w.page(r, "Message info · SODAX Scan", data))
 }
 

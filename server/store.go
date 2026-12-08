@@ -19,11 +19,18 @@ type Row = map[string]any
 type Store struct {
 	pool   *pgxpool.Pool
 	counts *countCache
+	gate   *dbGate
 }
 
 const (
 	dbMaxConns      = 4
 	dbQueryExecMode = pgx.QueryExecModeExec
+)
+
+const (
+	dbStatementTimeout = "5s"
+	dbGateWait         = 500 * time.Millisecond
+	lightMaxSkip       = 200
 )
 
 func dbPoolConfig() (*pgxpool.Config, error) {
@@ -33,6 +40,7 @@ func dbPoolConfig() (*pgxpool.Config, error) {
 	}
 	cfg.ConnConfig.DefaultQueryExecMode = dbQueryExecMode
 	cfg.MaxConns = dbMaxConns
+	cfg.ConnConfig.RuntimeParams["statement_timeout"] = dbStatementTimeout
 	return cfg, nil
 }
 
@@ -45,7 +53,9 @@ func newStore(ctx context.Context) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Store{pool: pool, counts: newCountCache(10*time.Second, 500)}, nil
+	gate := newDBGate(dbMaxConns, dbGateWait)
+	go gate.reportShed(ctx, time.Minute)
+	return &Store{pool: pool, counts: newCountCache(10*time.Second, 500), gate: gate}, nil
 }
 
 type Filter struct {
@@ -156,14 +166,15 @@ func (s *Store) Messages(ctx context.Context, skip, limit int, f Filter) (Messag
 	if len(conds) > 0 {
 		where = " WHERE " + strings.Join(conds, " AND ")
 	}
-	countRows, err := s.cachedQuery(ctx, `SELECT count(*) AS count FROM messages`+where, vals)
+	filtered := len(conds) > 0
+	countRows, err := s.cachedQuery(ctx, filtered, `SELECT count(*) AS count FROM messages`+where, vals)
 	if err != nil {
 		return MessagePage{}, err
 	}
 	n := len(vals)
 	sql := `SELECT ` + listFields + ` FROM messages` + where +
 		` ORDER BY created_at DESC, sn DESC NULLS LAST OFFSET $` + strconv.Itoa(n+1) + ` LIMIT $` + strconv.Itoa(n+2)
-	rows, err := s.query(ctx, sql, append(vals, skip, limit)...)
+	rows, err := s.query(ctx, filtered || skip > lightMaxSkip, sql, append(vals, skip, limit)...)
 	if err != nil {
 		return MessagePage{}, err
 	}
@@ -181,7 +192,7 @@ func (s *Store) MessageByID(ctx context.Context, id string) ([]Row, error) {
 	if err != nil {
 		return nil, fmt.Errorf("invalid message id %q", id)
 	}
-	return s.query(ctx, `SELECT `+detailFields+` FROM messages WHERE id = $1`, n)
+	return s.query(ctx, false, `SELECT `+detailFields+` FROM messages WHERE id = $1`, n)
 }
 
 func (s *Store) Search(ctx context.Context, value string) ([]Row, error) {
@@ -189,7 +200,7 @@ func (s *Store) Search(ctx context.Context, value string) ([]Row, error) {
 	if err != nil {
 		sn = 0
 	}
-	return s.query(ctx, `SELECT `+searchFields+` FROM messages
+	return s.query(ctx, true, `SELECT `+searchFields+` FROM messages
 		WHERE src_tx_hash = $1 OR dest_tx_hash = $1 OR response_tx_hash = $1 OR rollback_tx_hash = $1 OR sn = $2 OR intent_tx_hash = $1
 		ORDER BY src_block_timestamp DESC NULLS LAST`, value, sn)
 }
@@ -205,7 +216,7 @@ func (s *Store) TotalMessages(ctx context.Context, f Filter) (map[string]any, er
 		if len(conds) > 0 {
 			sql += ` WHERE ` + strings.Join(conds, " AND ")
 		}
-		rows, err := s.cachedQuery(ctx, sql, vals)
+		rows, err := s.cachedQuery(ctx, len(conds) > 0, sql, vals)
 		if err != nil {
 			return nil, err
 		}
@@ -217,7 +228,7 @@ func (s *Store) TotalMessages(ctx context.Context, f Filter) (map[string]any, er
 		if err != nil {
 			return nil, err
 		}
-		rows, err := s.cachedQuery(ctx, `SELECT `+column+`, count(*) AS total FROM messages WHERE `+strings.Join(conds, " AND ")+
+		rows, err := s.cachedQuery(ctx, true, `SELECT `+column+`, count(*) AS total FROM messages WHERE `+strings.Join(conds, " AND ")+
 			` GROUP BY `+column+` ORDER BY `+column, vals)
 		if err != nil {
 			return nil, err
@@ -245,14 +256,19 @@ func (s *Store) TotalMessages(ctx context.Context, f Filter) (map[string]any, er
 	return data, nil
 }
 
-func (s *Store) cachedQuery(ctx context.Context, sql string, vals []any) ([]Row, error) {
+func (s *Store) cachedQuery(ctx context.Context, heavy bool, sql string, vals []any) ([]Row, error) {
 	key, _ := json.Marshal([]any{sql, vals})
 	return s.counts.get(string(key), func() ([]Row, error) {
-		return s.query(context.WithoutCancel(ctx), sql, vals...)
+		return s.query(context.WithoutCancel(ctx), heavy, sql, vals...)
 	})
 }
 
-func (s *Store) query(ctx context.Context, sql string, args ...any) ([]Row, error) {
+func (s *Store) query(ctx context.Context, heavy bool, sql string, args ...any) ([]Row, error) {
+	leave, err := s.gate.enter(ctx, heavy)
+	if err != nil {
+		return nil, err
+	}
+	defer leave()
 	rows, err := s.pool.Query(ctx, sql, args...)
 	if err != nil {
 		return nil, err

@@ -84,15 +84,41 @@ smoke() {
 	echo "==> all good"
 }
 
+tally() { sort | uniq -c | sort -rn | head -"$1"; }
+
+traffic() {
+	set +e +o pipefail
+	local since="${1:-1h}" access scan_id
+	access="$(docker logs nginx --since "$since" 2>&1 | grep -E '^[0-9a-fA-F.:]+ - ' || true)"
+	echo "==> traffic, last $since: $(printf '%s' "$access" | grep -c . || true) requests"
+	echo "-- status codes (403 blocked bot, 429 rate limited, 503 DB busy)"
+	printf '%s\n' "$access" | awk '{print $9}' | tally 8
+	echo "-- page cache (HIT/STALE/UPDATING = no DB query)"
+	printf '%s\n' "$access" | grep -o 'cache=[A-Z-]*' | tally 6
+	echo "-- top user agents"
+	printf '%s\n' "$access" | awk -F'"' '{print substr($6, 1, 90)}' | tally 8
+	echo "-- top IPs"
+	printf '%s\n' "$access" | awk '{print $1}' | tally 5
+	echo "-- slowest requests (seconds)"
+	printf '%s\n' "$access" | awk '{for (i = NF; i > 0; i--) if ($i ~ /^rt=/) {print substr($i, 4), $7; break}}' | sort -rn | head -5
+	echo "-- DB load shedding"
+	scan_id="$("${compose[@]}" ps -q scan 2>/dev/null || true)"
+	if [ -n "$scan_id" ]; then
+		docker logs "$scan_id" --since "$since" 2>&1 | grep 'db gate' | tail -5 || true
+	fi
+	echo "   (no lines = nothing shed)"
+}
+
 run() {
 	case "$1" in
 	indexer) pull && up indexer && smoke indexer ;;
 	scan) pull && up scan && restart_nginx && smoke scan ;;
 	all) pull && up $("${compose[@]}" config --services) && restart_nginx && smoke scan indexer ;;
 	smoke) smoke scan indexer ;;
+	traffic) traffic "${@:2}" ;;
 	status) "${compose[@]}" ps ;;
 	logs) "${compose[@]}" logs -f --tail 100 "${@:2}" ;;
-	*) echo "usage: deploy [indexer|scan|all|smoke|status|logs [service]]" >&2; exit 2 ;;
+	*) echo "usage: deploy [indexer|scan|all|smoke|status|traffic [since]|logs [service]]" >&2; exit 2 ;;
 	esac
 }
 
@@ -143,11 +169,12 @@ labels=(
 	"git pull & start frontend (scan)"
 	"git pull & start indexer"
 	"smoke test"
+	"traffic report (last hour)"
 	"status"
 	"logs"
 	"quit"
 )
-actions=(all scan indexer smoke status logs quit)
+actions=(all scan indexer smoke traffic status logs quit)
 
 pick() {
 	if [ -t 0 ] && [ -t 1 ]; then arrow_menu; else numbered_menu; fi

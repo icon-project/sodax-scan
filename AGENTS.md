@@ -38,7 +38,7 @@ cd indexer && bun test && bun run lint
 
 # deploy (on the host)
 deploy            # interactive menu
-deploy all        # or: indexer | scan | smoke | status | logs [service]
+deploy all        # or: indexer | scan | smoke | traffic [since] | status | logs [service]
 ```
 
 `SODAX_COMPOSE_FILE` picks the compose file (default `docker-compose-mainnet.yml`).
@@ -56,6 +56,14 @@ The `messages` table lives on the shared relayer RDS instance (`v3-mainnet-relay
 - `dbMaxConns = 4`: caps how much parallel load the server can put on the DB.
 
 Do not change either value, and do not edit the guard test to make it pass. If the server genuinely needs more DB capacity, upgrade the RDS instance first, then change the values in the same PR with the owner's sign-off. After any change to server queries or polling, watch RDS CPU and DBLoad for a few minutes after deploy.
+
+Further protection, in order of what a request hits:
+
+- nginx 403s known AI crawlers by user agent, and rate limits per IP.
+- nginx caches public pages (`proxy_cache pages`, 10 MB keys, 200 MB disk max). The server opts a page in with `X-Accel-Expires` via `Web.shared`; admin requests (`sodax_debug` cookie) are never cached. When the server is busy or erroring, nginx serves the stale copy.
+- `server/gate.go` allows at most `dbMaxConns` queries at once, keeps one seat for light queries (lookups by id, unfiltered first pages), and returns 503 after 500 ms of waiting. Every query has a 5 s `statement_timeout`.
+
+See `docs/monitoring.md` for alarms and `deploy traffic`.
 
 ## Domain notes
 
