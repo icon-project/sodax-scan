@@ -351,7 +351,7 @@ func TestRobotsTxtBlocksFilterURLs(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d", rec.Code)
 	}
-	for _, want := range []string{"Disallow: /*?", "Disallow: /api/", "Disallow: /fragments/"} {
+	for _, want := range []string{"Disallow: /*?", "Disallow: /api/", "Disallow: /fragments/", "User-agent: meta-externalagent"} {
 		if !strings.Contains(rec.Body.String(), want) {
 			t.Errorf("robots.txt missing %q", want)
 		}
