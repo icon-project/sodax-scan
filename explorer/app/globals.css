@@ -468,6 +468,61 @@ html:not([data-theme-pref]) .tp-seg[data-value='system'] {
     }
 }
 
+/* ---- Tycoon mode link (components/tycoon-link.js; seasonal, removal steps at the top of lib/tycoon.js) ----
+   Same height, pill radius and picker tokens as .tp-root, so it sits with the picker in both
+   themes. Below md it is icon-only, 40px like the mobile picker, to keep the header on one row. */
+.tycoon-link {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px 0 10px;
+    border-radius: 9999px;
+    font-size: 0.8125rem;
+    line-height: 1;
+    font-weight: 500;
+    white-space: nowrap;
+    color: rgb(var(--picker-icon));
+    background-color: rgb(var(--picker-track));
+    box-shadow: inset 0 0 0 1px rgb(var(--picker-track-border));
+    transition: color 150ms ease-out;
+}
+.tycoon-link:hover {
+    color: rgb(var(--picker-icon-hover));
+}
+.tycoon-link-icon {
+    width: 16px;
+    height: 16px;
+}
+@media (max-width: 767px) {
+    .tycoon-link {
+        width: 40px;
+        height: 40px;
+        padding: 0;
+    }
+    .tycoon-link-icon {
+        width: 18px;
+        height: 18px;
+    }
+    .tycoon-link-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+}
+@media print {
+    .tycoon-link,
+    .tycoon-replay {
+        display: none;
+    }
+}
+
 /* ---- Network icon disc (components/network-icon.js) ---- */
 .net-icon {
     position: relative;
