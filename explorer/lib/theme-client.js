@@ -2,6 +2,10 @@
 // the inline script (lib/theme-script.js); this module only reacts to changes.
 import { STORAGE_KEY, DARK_QUERY, REDUCED_MOTION_QUERY, SWITCH_CLASS, SWITCH_MS, applyTheme, normalizePref, readStoredPref, writeStoredPref } from './theme'
 
+// Fired on window after the picker changes the preference in this tab (the storage event only
+// reaches other tabs), so other components can follow it (components/use-theme-pref.js).
+export const PREF_EVENT = 'sodax-theme-pref'
+
 function themeMeta() {
     return document.querySelector('meta[name="theme-color"]')
 }
@@ -44,6 +48,7 @@ export function choosePref(pref) {
     const storage = safeStorage()
     if (storage) writeStoredPref(storage, p)
     applyPref(p, { animate: true })
+    window.dispatchEvent(new Event(PREF_EVENT))
     return p
 }
 

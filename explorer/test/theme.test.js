@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import vm from 'node:vm'
-import { STORAGE_KEY, THEME_COLORS, normalizePref, resolveTheme, readStoredPref, writeStoredPref, prefForKey, applyTheme } from '../lib/theme'
+import { STORAGE_KEY, THEME_COLORS, normalizePref, resolveTheme, readStoredPref, writeStoredPref, prefForKey, applyTheme, extractThemeParam } from '../lib/theme'
 import { THEME_SCRIPT } from '../lib/theme-script'
 
 function fakeStorage(initial = {}, { throws = false } = {}) {
@@ -140,5 +140,85 @@ describe('THEME_SCRIPT parity with lib/theme.js', () => {
     it('falls back to system when storage throws', () => {
         expect(runScript('dark', true, { storageThrows: true })).toMatchObject({ pref: 'system', dark: true })
         expect(runScript('dark', false, { storageThrows: true })).toMatchObject({ pref: 'system', dark: false })
+    })
+})
+
+describe('extractThemeParam', () => {
+    it('reads the three exact values and strips the parameter', () => {
+        for (const v of ['light', 'dark', 'system']) expect(extractThemeParam(`?theme=${v}`)).toEqual({ pref: v, search: '', found: true })
+    })
+    it('keeps other parameters byte for byte', () => {
+        expect(extractThemeParam('?a=1&theme=dark&b=x%20y+z')).toEqual({ pref: 'dark', search: '?a=1&b=x%20y+z', found: true })
+        expect(extractThemeParam('?theme=light&q=a&q=b')).toEqual({ pref: 'light', search: '?q=a&q=b', found: true })
+    })
+    it('ignores but still strips any other value', () => {
+        for (const v of ['Dark', 'blue', '', 'dark%20', 'light ']) expect(extractThemeParam(`?x=1&theme=${v}`)).toEqual({ pref: null, search: '?x=1', found: true })
+        expect(extractThemeParam('?theme')).toEqual({ pref: null, search: '', found: true })
+    })
+    it('uses the first theme parameter and strips all of them', () => {
+        expect(extractThemeParam('?theme=dark&theme=light')).toEqual({ pref: 'dark', search: '', found: true })
+        expect(extractThemeParam('?theme=x&theme=dark&a=1')).toEqual({ pref: null, search: '?a=1', found: true })
+    })
+    it('does not touch similar names or an empty search', () => {
+        expect(extractThemeParam('?themed=dark&mytheme=dark')).toEqual({ pref: null, search: '?themed=dark&mytheme=dark', found: false })
+        expect(extractThemeParam('')).toEqual({ pref: null, search: '', found: false })
+        expect(extractThemeParam(undefined)).toEqual({ pref: null, search: '', found: false })
+    })
+})
+
+describe('THEME_SCRIPT handoff (?theme=) parity with extractThemeParam', () => {
+    function run(search, { stored = null, systemDark = false, path = '/messages/5', hash = '', storageThrows = false } = {}) {
+        const root = fakeRoot()
+        const storage = fakeStorage(stored === null ? {} : { [STORAGE_KEY]: stored }, { throws: storageThrows })
+        const replaced = []
+        const ctx = {
+            localStorage: storage,
+            location: { search, pathname: path, hash },
+            history: { state: { s: 1 }, replaceState: (st, t, url) => replaced.push([st, url]) },
+            window: { matchMedia: () => ({ matches: systemDark }) },
+            document: { documentElement: root, querySelector: () => null }
+        }
+        vm.runInNewContext(THEME_SCRIPT, ctx)
+        return { pref: root.dataset.themePref, dark: root.classList && root.classes.has('dark'), data: storage.data, replaced }
+    }
+    it('applies and stores light/dark exactly like a picker choice, then strips the parameter', () => {
+        for (const v of ['light', 'dark']) {
+            const r = run(`?theme=${v}&a=1`, { stored: v === 'light' ? 'dark' : 'light', hash: '#h' })
+            expect(r.pref).toBe(v)
+            expect(r.dark).toBe(v === 'dark')
+            expect(r.data[STORAGE_KEY]).toBe(v)
+            expect(r.replaced).toEqual([[{ s: 1 }, '/messages/5?a=1#h']])
+        }
+    })
+    it('system removes the stored value and follows the OS', () => {
+        const r = run('?theme=system', { stored: 'dark', systemDark: false })
+        expect(r.pref).toBe('system')
+        expect(r.dark).toBe(false)
+        expect(STORAGE_KEY in r.data).toBe(false)
+        expect(r.replaced).toEqual([[{ s: 1 }, '/messages/5']])
+    })
+    it('an invalid value is ignored (stored preference wins) but still stripped', () => {
+        const r = run('?theme=blue&x=2', { stored: 'dark' })
+        expect(r.pref).toBe('dark')
+        expect(r.data[STORAGE_KEY]).toBe('dark')
+        expect(r.replaced).toEqual([[{ s: 1 }, '/messages/5?x=2']])
+    })
+    it('does not touch the address without a theme parameter', () => {
+        const r = run('?a=1', { stored: 'dark' })
+        expect(r.replaced).toEqual([])
+        expect(r.pref).toBe('dark')
+    })
+    it('still applies the theme when storage is blocked', () => {
+        const r = run('?theme=dark', { storageThrows: true })
+        expect(r.pref).toBe('dark')
+        expect(r.dark).toBe(true)
+    })
+    it('matches the pure function on the resulting address', () => {
+        for (const search of ['?theme=dark', '?a=1&theme=light&b=2', '?theme=zzz&c=3', '?theme=system&theme=dark']) {
+            const pure = extractThemeParam(search)
+            const r = run(search)
+            expect(r.replaced[0][1]).toBe('/messages/5' + pure.search)
+            if (pure.pref) expect(r.pref).toBe(pure.pref)
+        }
     })
 })

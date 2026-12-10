@@ -49,6 +49,34 @@ export function writeStoredPref(storage, pref) {
     }
 }
 
+// Theme handoff from Tycoon: https://sodaxscan.com/?theme=light|dark|system. Pure parse of a
+// location.search string. `pref` is the first `theme` parameter's value when it is exactly
+// 'light', 'dark' or 'system' (anything else: null, ignored). `search` is the query string with
+// every `theme` parameter removed and all other parameters left byte for byte as they were
+// ('' when nothing is left, else it starts with '?'). `found` says whether a `theme` parameter
+// was present at all (the page then strips it from the address either way).
+// Mirrored by hand in lib/theme-script.js (test/theme.test.js keeps the two in lockstep).
+export const THEME_PARAM = 'theme'
+
+export function extractThemeParam(search) {
+    const raw = typeof search === 'string' ? search : ''
+    const kept = []
+    let found = false
+    let pref = null
+    for (const part of raw.replace(/^\?/, '').split('&')) {
+        if (/^theme(=|$)/.test(part)) {
+            if (!found) {
+                found = true
+                const value = part.slice(6)
+                if (PREFS.includes(value)) pref = value
+            }
+        } else kept.push(part)
+    }
+    if (!found) return { pref: null, search: raw, found: false }
+    const rest = kept.join('&')
+    return { pref, search: rest ? `?${rest}` : '', found: true }
+}
+
 // Radiogroup keyboard model: arrows move and select (wrapping), Home/End jump.
 // Returns the pref to move to, or null when the key is not handled.
 export function prefForKey(current, key) {

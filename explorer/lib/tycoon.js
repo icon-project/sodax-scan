@@ -1,7 +1,10 @@
 // Tycoon mode link-out (seasonal, planned to be removed after January 2027).
-// To remove: delete lib/tycoon.js, components/tycoon-link.js, test/tycoon.test.js and the
-// "Tycoon mode link" block in app/globals.css; then drop the <TycoonLink /> line and its import in
-// components/header.js, and the <TycoonReplayLink /> line and its import in app/(messages)/messages/[id]/page.js.
+// To remove: delete lib/tycoon.js, components/tycoon-link.js, components/use-theme-pref.js, test/tycoon.test.js
+// and the "Tycoon mode" blocks in app/globals.css (.tp-link, .tp-going, .tycoon-replay); in
+// components/theme-picker.js drop the fourth segment (TycoonSegment, `going`, the pageshow listener) and
+// restore the three-segment width in .tp-root; remove the <TycoonReplayLink /> line and its import in
+// app/(messages)/messages/[id]/page.js. (The ?theme= handling in lib/theme.js and lib/theme-script.js is
+// independent and can stay.)
 // Tycoon is a separate app. SODAX Scan only links to it: no iframe, no shared code.
 // This is the ONE place the address lives.
 //
@@ -9,8 +12,10 @@
 //   unset            -> the default below
 //   set to ''        -> kill switch, both links disappear (rebuild required, it is inlined at build time)
 //   set to https URL -> that base (a trailing slash is ignored)
-// Anything that is not an http(s) URL also hides the links, so a bad value can never render a
+// Anything that is not an http(s) URL also hides both links, so a bad value can never render a
 // javascript: or relative href.
+
+import { PREFS, extractThemeParam } from './theme'
 
 export const DEFAULT_TYCOON_URL = 'https://tycoon.sodaxscan.com'
 
@@ -22,6 +27,32 @@ export function resolveTycoonBase(raw) {
 
 // Next inlines process.env.NEXT_PUBLIC_* at build time, so keep the access literal.
 export const TYCOON_BASE_URL = resolveTycoonBase(process.env.NEXT_PUBLIC_TYCOON_URL)
+
+// Tycoon home. Null when the kill switch is on.
+export function tycoonHomeUrl(base = TYCOON_BASE_URL) {
+    return base ? `${base}/` : null
+}
+
+// Tells Tycoon the visitor's theme: appends ?theme=light|dark|system (or &theme=...) to a URL, keeping
+// the path, any other query parameters and the hash, and replacing an existing `theme` parameter.
+// Only the three exact values are accepted; anything else returns the URL unchanged. Null stays null.
+export function withThemeParam(url, pref) {
+    if (!url) return url ?? null
+    if (!PREFS.includes(pref)) return url
+    const hashAt = url.indexOf('#')
+    const hash = hashAt >= 0 ? url.slice(hashAt) : ''
+    const noHash = hashAt >= 0 ? url.slice(0, hashAt) : url
+    const qAt = noHash.indexOf('?')
+    const path = qAt >= 0 ? noHash.slice(0, qAt) : noHash
+    const { search } = extractThemeParam(qAt >= 0 ? noHash.slice(qAt) : '')
+    return `${path}${search ? `${search}&` : '?'}theme=${pref}${hash}`
+}
+
+// A click the browser should handle natively (new tab, new window, download, already handled): not a
+// plain primary click. Only a plain one is intercepted for the slide animation.
+export function isPlainPrimaryClick(e) {
+    return Boolean(e) && !e.defaultPrevented && (e.button === undefined || e.button === 0) && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey
+}
 
 // Replay page for a transaction hash, intent hash or serial. Null when there is nothing to link.
 export function tycoonReplayUrl(id, base = TYCOON_BASE_URL) {

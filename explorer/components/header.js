@@ -2,7 +2,6 @@
 import { Dropdown } from 'flowbite-react'
 import SearchBar from '@/components/searchbar'
 import ThemePicker from '@/components/theme-picker'
-import { TycoonLink } from '@/components/tycoon-link'
 import Image from 'next/image'
 import NetworkIcon from '@/components/network-icon'
 
@@ -53,8 +52,6 @@ export default function Header({ showSearchBar, assets }) {
                 </div>
 
                 {showSearchBar ? <SearchBar showFull={false} /> : ''}
-
-                <TycoonLink />
 
                 <div className="xl:mr-1">
                     <ThemePicker />

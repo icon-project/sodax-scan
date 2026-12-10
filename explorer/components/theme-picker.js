@@ -2,6 +2,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { prefForKey } from '@/lib/theme'
 import { choosePref, readPref, watchTheme } from '@/lib/theme-client'
+import { REDUCED_MOTION_QUERY } from '@/lib/theme'
+import { TYCOON_BASE_URL, tycoonHomeUrl, withThemeParam, isPlainPrimaryClick } from '@/lib/tycoon'
+import { TycoonSegment } from '@/components/tycoon-link'
+import { useThemePref } from '@/components/use-theme-pref'
 
 // Light / Dark / System segmented pill (docs/design-audit/dark-mode-spec.md 3).
 // The thumb position and the active icon colour are pure CSS on
@@ -43,17 +47,48 @@ const OPTIONS = [
     { value: 'system', label: 'System', Icon: MonitorIcon }
 ]
 
-export default function ThemePicker() {
+export const SLIDE_MS = 250
+
+export default function ThemePicker({ tycoonBase = TYCOON_BASE_URL }) {
     // Server and first client render: System (matches the CSS default). The real
     // preference is read after mount, so there is no hydration mismatch.
     const [pref, setPref] = useState('system')
     const [popped, setPopped] = useState(null)
+    const [going, setGoing] = useState(false)
     const buttons = useRef({})
+    const livePref = useThemePref()
+    const home = tycoonHomeUrl(tycoonBase)
+    // Bare address until mounted (no JS: it still works); then it carries the visitor's theme.
+    const href = home && withThemeParam(home, livePref)
 
     useEffect(() => {
         setPref(readPref())
         return watchTheme(setPref)
     }, [])
+
+    // Coming back (Back button, including a bfcache restore): the thumb returns to the real theme.
+    useEffect(() => {
+        const onShow = (e) => {
+            if (e.persisted) {
+                setGoing(false)
+                setPref(readPref())
+            }
+        }
+        window.addEventListener('pageshow', onShow)
+        return () => window.removeEventListener('pageshow', onShow)
+    }, [])
+
+    // Plain click: slide the thumb to the box, then navigate in the same tab. Modified or middle
+    // clicks are left to the browser; under reduced motion the browser navigates at once.
+    function goTycoon(e) {
+        if (!isPlainPrimaryClick(e) || e.currentTarget.target) return
+        if (window.matchMedia(REDUCED_MOTION_QUERY).matches) return
+        e.preventDefault()
+        if (going) return
+        const url = e.currentTarget.href
+        setGoing(true)
+        setTimeout(() => window.location.assign(url), SLIDE_MS)
+    }
 
     function select(value, { focus = false } = {}) {
         setPref(choosePref(value))
@@ -70,8 +105,9 @@ export default function ThemePicker() {
     }
 
     return (
-        <div className="tp-root" role="radiogroup" aria-label="Theme" onKeyDown={onKeyDown}>
+        <div className={`tp-root${home ? ' tp-has-link' : ''}${going ? ' tp-going' : ''}`}>
             <span className="tp-thumb" aria-hidden="true" />
+            <div className="tp-group" role="radiogroup" aria-label="Theme" onKeyDown={onKeyDown}>
             {OPTIONS.map(({ value, label, Icon }) => {
                 const checked = pref === value
                 return (
@@ -92,6 +128,8 @@ export default function ThemePicker() {
                     </button>
                 )
             })}
+            </div>
+            <TycoonSegment href={href} onClick={goTycoon} />
         </div>
     )
 }
