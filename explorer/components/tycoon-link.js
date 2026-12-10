@@ -1,5 +1,5 @@
 'use client'
-import { tycoonReplayUrl, tycoonReplayId, withThemeParam } from '@/lib/tycoon'
+import { tycoonReplayUrl, withThemeParam } from '@/lib/tycoon'
 import { useThemePref } from '@/components/use-theme-pref'
 
 // Tycoon mode link-out. Plain anchors, no fetch: if tycoon.sodaxscan.com is down the click fails
@@ -39,8 +39,9 @@ export function TycoonReplayAnchor({ href }) {
     )
 }
 
-export function TycoonReplayLink({ msg }) {
+// `id` is resolved on the server (tycoonReplayId in the page), so no message data reaches the client.
+export function TycoonReplayLink({ id }) {
     const pref = useThemePref()
-    const base = tycoonReplayUrl(tycoonReplayId(msg))
+    const base = tycoonReplayUrl(id)
     return <TycoonReplayAnchor href={withThemeParam(base, pref)} />
 }

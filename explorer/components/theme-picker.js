@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { prefForKey } from '@/lib/theme'
 import { choosePref, readPref, watchTheme } from '@/lib/theme-client'
 import { REDUCED_MOTION_QUERY } from '@/lib/theme'
-import { TYCOON_BASE_URL, tycoonHomeUrl, withThemeParam, isPlainPrimaryClick } from '@/lib/tycoon'
+import { TYCOON_BASE_URL, tycoonHomeUrl, withThemeParam, createGoController } from '@/lib/tycoon'
 import { TycoonSegment } from '@/components/tycoon-link'
 import { useThemePref } from '@/components/use-theme-pref'
 
@@ -47,8 +47,6 @@ const OPTIONS = [
     { value: 'system', label: 'System', Icon: MonitorIcon }
 ]
 
-export const SLIDE_MS = 250
-
 export default function ThemePicker({ tycoonBase = TYCOON_BASE_URL }) {
     // Server and first client render: System (matches the CSS default). The real
     // preference is read after mount, so there is no hydration mismatch.
@@ -56,8 +54,9 @@ export default function ThemePicker({ tycoonBase = TYCOON_BASE_URL }) {
     const [popped, setPopped] = useState(null)
     const [going, setGoing] = useState(false)
     const buttons = useRef({})
-    const livePref = useThemePref()
+    const go = useRef(null)
     const home = tycoonHomeUrl(tycoonBase)
+    const livePref = useThemePref(Boolean(home))
     // Bare address until mounted (no JS: it still works); then it carries the visitor's theme.
     const href = home && withThemeParam(home, livePref)
 
@@ -66,31 +65,39 @@ export default function ThemePicker({ tycoonBase = TYCOON_BASE_URL }) {
         return watchTheme(setPref)
     }, [])
 
-    // Coming back (Back button, including a bfcache restore): the thumb returns to the real theme.
+    // Only with the Tycoon segment (kill switch: no state, no listeners). The controller owns the slide
+    // and reset timers; any pagehide or pageshow (Back, bfcache restore) puts the thumb back on the
+    // real theme, and a bfcache restore also re-reads the preference.
     useEffect(() => {
+        if (!home) return undefined
+        go.current = createGoController({
+            setGoing,
+            assign: (url) => window.location.assign(url),
+            reduced: () => window.matchMedia(REDUCED_MOTION_QUERY).matches
+        })
+        const onHide = () => go.current.cancel()
         const onShow = (e) => {
-            if (e.persisted) {
-                setGoing(false)
-                setPref(readPref())
-            }
+            go.current.cancel()
+            if (e.persisted) setPref(readPref())
         }
+        window.addEventListener('pagehide', onHide)
         window.addEventListener('pageshow', onShow)
-        return () => window.removeEventListener('pageshow', onShow)
-    }, [])
+        return () => {
+            window.removeEventListener('pagehide', onHide)
+            window.removeEventListener('pageshow', onShow)
+            go.current.cancel()
+            go.current = null
+        }
+    }, [home])
 
-    // Plain click: slide the thumb to the box, then navigate in the same tab. Modified or middle
-    // clicks are left to the browser; under reduced motion the browser navigates at once.
+    // Plain click: slide the thumb to the box, then navigate in the same tab. Anything else (modified or
+    // middle click, reduced motion, a second click while going) is left to the browser.
     function goTycoon(e) {
-        if (!isPlainPrimaryClick(e) || e.currentTarget.target) return
-        if (window.matchMedia(REDUCED_MOTION_QUERY).matches) return
-        e.preventDefault()
-        if (going) return
-        const url = e.currentTarget.href
-        setGoing(true)
-        setTimeout(() => window.location.assign(url), SLIDE_MS)
+        if (go.current?.click(e, e.currentTarget.href)) e.preventDefault()
     }
 
     function select(value, { focus = false } = {}) {
+        go.current?.cancel()
         setPref(choosePref(value))
         setPopped(value)
         if (focus) buttons.current[value]?.focus()

@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest'
-import { DEFAULT_TYCOON_URL, TYCOON_BASE_URL, resolveTycoonBase, tycoonReplayUrl, tycoonReplayId, tycoonHomeUrl, withThemeParam, isPlainPrimaryClick } from '../lib/tycoon'
+import { describe, it, expect, vi } from 'vitest'
+import { DEFAULT_TYCOON_URL, TYCOON_BASE_URL, resolveTycoonBase, tycoonReplayUrl, tycoonReplayId, tycoonHomeUrl, withThemeParam, isPlainPrimaryClick, createGoController, SLIDE_MS, RESET_MS } from '../lib/tycoon'
 import { TycoonSegment, TycoonReplayAnchor } from '../components/tycoon-link'
 
 describe('resolveTycoonBase', () => {
@@ -114,5 +114,88 @@ describe('TycoonReplayAnchor', () => {
     })
     it('renders nothing without a url', () => {
         expect(TycoonReplayAnchor({ href: null })).toBeNull()
+    })
+})
+
+describe('createGoController (picker click state)', () => {
+    function setup({ reduced = false } = {}) {
+        vi.useFakeTimers()
+        const setGoing = vi.fn()
+        const assign = vi.fn()
+        const ctl = createGoController({ setGoing, assign, reduced: () => reduced })
+        const click = (over = {}) => ctl.click({ button: 0, currentTarget: {}, ...over }, 'https://t.example/?theme=dark')
+        return { setGoing, assign, ctl, click }
+    }
+    const done = () => vi.useRealTimers()
+
+    it('normal click: intercepts, slides, navigates after SLIDE_MS, resets after RESET_MS if still here', () => {
+        const { setGoing, assign, click } = setup()
+        expect(click()).toBe(true)
+        expect(setGoing).toHaveBeenLastCalledWith(true)
+        vi.advanceTimersByTime(SLIDE_MS - 1)
+        expect(assign).not.toHaveBeenCalled()
+        vi.advanceTimersByTime(1)
+        expect(assign).toHaveBeenCalledWith('https://t.example/?theme=dark')
+        expect(setGoing).toHaveBeenLastCalledWith(true)
+        vi.advanceTimersByTime(RESET_MS)
+        expect(setGoing).toHaveBeenLastCalledWith(false)
+        done()
+    })
+    it('after a timeout reset the next click works again', () => {
+        const { assign, click } = setup()
+        click()
+        vi.advanceTimersByTime(SLIDE_MS + RESET_MS)
+        expect(click()).toBe(true)
+        vi.advanceTimersByTime(SLIDE_MS)
+        expect(assign).toHaveBeenCalledTimes(2)
+        done()
+    })
+    it('a second click while going is not intercepted (native link) and starts no second timer', () => {
+        const { assign, click } = setup()
+        expect(click()).toBe(true)
+        expect(click()).toBe(false)
+        vi.advanceTimersByTime(SLIDE_MS + 10)
+        expect(assign).toHaveBeenCalledTimes(1)
+        done()
+    })
+    it('a radio click (cancel) while going cancels the pending navigation and resets', () => {
+        const { setGoing, assign, ctl, click } = setup()
+        click()
+        vi.advanceTimersByTime(100)
+        ctl.cancel()
+        expect(setGoing).toHaveBeenLastCalledWith(false)
+        vi.advanceTimersByTime(SLIDE_MS + RESET_MS)
+        expect(assign).not.toHaveBeenCalled()
+        expect(click()).toBe(true)
+        done()
+    })
+    it('cancel after the navigation started (pageshow or pagehide) resets and stops the reset timer', () => {
+        const { setGoing, ctl, click } = setup()
+        click()
+        vi.advanceTimersByTime(SLIDE_MS)
+        ctl.cancel()
+        expect(setGoing).toHaveBeenLastCalledWith(false)
+        const calls = setGoing.mock.calls.length
+        vi.advanceTimersByTime(RESET_MS * 2)
+        expect(setGoing.mock.calls.length).toBe(calls)
+        done()
+    })
+    it('cancel when idle does nothing', () => {
+        const { setGoing, ctl } = setup()
+        ctl.cancel()
+        expect(setGoing).not.toHaveBeenCalled()
+        done()
+    })
+    it('reduced motion, modified, middle and targeted clicks are left to the browser', () => {
+        const r = setup({ reduced: true })
+        expect(r.click()).toBe(false)
+        done()
+        const s = setup()
+        expect(s.click({ ctrlKey: true })).toBe(false)
+        expect(s.click({ metaKey: true })).toBe(false)
+        expect(s.click({ button: 1 })).toBe(false)
+        expect(s.click({ currentTarget: { target: '_blank' } })).toBe(false)
+        expect(s.setGoing).not.toHaveBeenCalled()
+        done()
     })
 })

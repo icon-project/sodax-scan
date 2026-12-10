@@ -213,6 +213,33 @@ describe('THEME_SCRIPT handoff (?theme=) parity with extractThemeParam', () => {
         expect(r.pref).toBe('dark')
         expect(r.dark).toBe(true)
     })
+    it('still applies and stores the theme when replaceState throws', () => {
+        const root = fakeRoot()
+        const storage = fakeStorage()
+        vm.runInNewContext(THEME_SCRIPT, {
+            localStorage: storage,
+            location: { search: '?theme=dark', pathname: '/', hash: '' },
+            history: { state: null, replaceState: () => { throw new Error('SecurityError') } },
+            window: { matchMedia: () => ({ matches: false }) },
+            document: { documentElement: root, querySelector: () => null }
+        })
+        expect(root.dataset.themePref).toBe('dark')
+        expect(root.classes.has('dark')).toBe(true)
+        expect(storage.data[STORAGE_KEY]).toBe('dark')
+    })
+    it('still applies and stores the theme when history is missing', () => {
+        const root = fakeRoot()
+        const storage = fakeStorage()
+        vm.runInNewContext(THEME_SCRIPT, {
+            localStorage: storage,
+            location: { search: '?theme=light', pathname: '/', hash: '' },
+            window: { matchMedia: () => ({ matches: true }) },
+            document: { documentElement: root, querySelector: () => null }
+        })
+        expect(root.dataset.themePref).toBe('light')
+        expect(root.classes.has('dark')).toBe(false)
+        expect(storage.data[STORAGE_KEY]).toBe('light')
+    })
     it('matches the pure function on the resulting address', () => {
         for (const search of ['?theme=dark', '?a=1&theme=light&b=2', '?theme=zzz&c=3', '?theme=system&theme=dark']) {
             const pure = extractThemeParam(search)

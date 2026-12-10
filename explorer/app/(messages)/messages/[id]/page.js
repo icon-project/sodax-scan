@@ -10,6 +10,7 @@ import PageTitle from '@/components/page-title'
 import { Hero, HeroOverlap } from '@/components/hero'
 import { isAdmin } from '@/lib/admin-server'
 import { TycoonReplayLink } from '@/components/tycoon-link'
+import { tycoonReplayId } from '@/lib/tycoon'
 
 export default async function MessageDetailPage({ params, searchParams }) {
     const { id } = params
@@ -68,7 +69,7 @@ export default async function MessageDetailPage({ params, searchParams }) {
                 <Link className="hover:underline underline-offset-2 text-sm pr-2" href={`/`}>
                     Back to Messages
                 </Link>
-                <TycoonReplayLink msg={msgData} />
+                <TycoonReplayLink id={tycoonReplayId({ ...msgData, intent_tx_hash: intentTxHash })} />
             </div>
         </div>
     )

@@ -68,3 +68,39 @@ export function tycoonReplayId(msg) {
     if (!msg) return null
     return msg.intent_tx_hash || msg.src_tx_hash || (msg.sn != null && msg.sn !== '' ? String(msg.sn) : null)
 }
+
+// Click-state logic of the picker's box link, kept pure (timers, navigation and the state setter are
+// injected) so it is unit tested. A plain click slides the thumb (`going`), navigates after SLIDE_MS and,
+// if the page is still here RESET_MS later (Stop, Esc, a 204 or a download), puts the thumb back.
+// `cancel` (radio click, pagehide, pageshow, unmount) clears the timers and resets. A click while already
+// going, a modified or middle click, a click on a link with a target, and reduced motion all return false:
+// the caller must not preventDefault, so the native link does the work.
+export const SLIDE_MS = 250
+export const RESET_MS = 2000
+
+export function createGoController({ setGoing, assign, reduced, setTimer = setTimeout, clearTimer = clearTimeout }) {
+    let going = false
+    let slideTimer = null
+    let resetTimer = null
+    function cancel() {
+        clearTimer(slideTimer)
+        clearTimer(resetTimer)
+        slideTimer = resetTimer = null
+        if (going) {
+            going = false
+            setGoing(false)
+        }
+    }
+    function click(e, url) {
+        if (going || !isPlainPrimaryClick(e) || (e.currentTarget && e.currentTarget.target) || reduced()) return false
+        going = true
+        setGoing(true)
+        slideTimer = setTimer(() => {
+            slideTimer = null
+            assign(url)
+            resetTimer = setTimer(cancel, RESET_MS)
+        }, SLIDE_MS)
+        return true
+    }
+    return { click, cancel }
+}

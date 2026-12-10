@@ -4,9 +4,13 @@ import SearchBar from '@/components/searchbar'
 import ThemePicker from '@/components/theme-picker'
 import Image from 'next/image'
 import NetworkIcon from '@/components/network-icon'
+import { tycoonHomeUrl } from '@/lib/tycoon'
 
 export default function Header({ showSearchBar, assets }) {
     assets = Array.isArray(assets) ? assets : []
+    // The Tycoon picker segment is 28px wide on desktop. The ticker gives that width back so the logo
+    // and ticker fade overlap no worse than without the segment (literal classes: Tailwind scans them).
+    const tickerWidth = tycoonHomeUrl() ? 'max-w-[792px] 3xl:max-w-[calc(72rem-28px)]' : 'max-w-[820px] 3xl:max-w-6xl'
 
     const tickerItems = assets
         .filter((asset) => asset.current_price != null)
@@ -42,7 +46,7 @@ export default function Header({ showSearchBar, assets }) {
                     {/* Seamless ticker: the list is rendered twice side by side and both copies
                         slide left by their own width, so the second copy takes the first one's
                         place exactly when the animation restarts (no visible jump). */}
-                    <div className="ticker w-full max-w-[820px] 3xl:max-w-6xl inline-flex flex-nowrap overflow-hidden [mask-image:_linear-gradient(to_right,transparent_0,_black_128px,_black_calc(100%-128px),transparent_100%)]">
+                    <div className={`ticker w-full ${tickerWidth} inline-flex flex-nowrap overflow-hidden [mask-image:_linear-gradient(to_right,transparent_0,_black_128px,_black_calc(100%-128px),transparent_100%)]`}>
                         {[false, true].map((duplicate) => (
                             <ul key={duplicate ? 'copy' : 'main'} aria-hidden={duplicate || undefined} className="flex shrink-0 items-center justify-start [&_li]:mx-4 animate-infinite-scroll">
                                 {tickerItems}
