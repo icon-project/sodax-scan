@@ -8,6 +8,10 @@
 // Tycoon is a separate app. SODAX Scan only links to it: no iframe, no shared code.
 // This is the ONE place the address lives.
 //
+// Contract with Tycoon: the header segment opens `${base}/?theme=<pref>`; the message page opens
+// `${base}/replay/msg-<id>?theme=<pref>` where <id> is SODAX Scan's own positive integer message id
+// (digits only, validated; anything else means no link). Tycoon reads and strips `theme`.
+//
 // Optional override: NEXT_PUBLIC_TYCOON_URL.
 //   unset            -> the default below
 //   set to ''        -> kill switch, both links disappear (rebuild required, it is inlined at build time)
@@ -54,19 +58,20 @@ export function isPlainPrimaryClick(e) {
     return Boolean(e) && !e.defaultPrevented && (e.button === undefined || e.button === 0) && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey
 }
 
-// Replay page for a transaction hash, intent hash or serial. Null when there is nothing to link.
-export function tycoonReplayUrl(id, base = TYCOON_BASE_URL) {
-    if (!base) return null
-    const value = id === undefined || id === null ? '' : String(id).trim()
-    if (!value) return null
-    return `${base}/replay/${encodeURIComponent(value)}`
+// The message id as the replay contract wants it: a positive integer, digits only, no leading zero
+// (SODAX Scan's own message id, the `id` in /messages/<id> and in the API row; every message has one,
+// whatever its action type). Returns the digit string, or null for anything else.
+export function tycoonMessageId(raw) {
+    if (typeof raw === 'number') return Number.isSafeInteger(raw) && raw > 0 ? String(raw) : null
+    if (typeof raw !== 'string') return null
+    return /^[1-9]\d*$/.test(raw) ? raw : null
 }
 
-// The identifier a message row already carries, best first: intent hash (covers every leg of a
-// swap), then source tx hash, then serial number.
-export function tycoonReplayId(msg) {
-    if (!msg) return null
-    return msg.intent_tx_hash || msg.src_tx_hash || (msg.sn != null && msg.sn !== '' ? String(msg.sn) : null)
+// Replay page for a message: ${base}/replay/msg-<id>. Null when the id is not a positive integer or the
+// kill switch is on.
+export function tycoonReplayUrl(id, base = TYCOON_BASE_URL) {
+    const msgId = tycoonMessageId(id)
+    return base && msgId ? `${base}/replay/msg-${msgId}` : null
 }
 
 // Click-state logic of the picker's box link, kept pure (timers, navigation and the state setter are

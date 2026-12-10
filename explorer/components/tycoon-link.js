@@ -39,7 +39,8 @@ export function TycoonReplayAnchor({ href }) {
     )
 }
 
-// `id` is resolved on the server (tycoonReplayId in the page), so no message data reaches the client.
+// `id` is the numeric SODAX Scan message id, validated on the server (tycoonMessageId in the page), so no
+// message data reaches the client. The link is /replay/msg-<id>.
 export function TycoonReplayLink({ id }) {
     const pref = useThemePref()
     const base = tycoonReplayUrl(id)

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { DEFAULT_TYCOON_URL, TYCOON_BASE_URL, resolveTycoonBase, tycoonReplayUrl, tycoonReplayId, tycoonHomeUrl, withThemeParam, isPlainPrimaryClick, createGoController, SLIDE_MS, RESET_MS } from '../lib/tycoon'
+import { DEFAULT_TYCOON_URL, TYCOON_BASE_URL, resolveTycoonBase, tycoonReplayUrl, tycoonMessageId, tycoonHomeUrl, withThemeParam, isPlainPrimaryClick, createGoController, SLIDE_MS, RESET_MS } from '../lib/tycoon'
 import { TycoonSegment, TycoonReplayAnchor } from '../components/tycoon-link'
 
 describe('resolveTycoonBase', () => {
@@ -19,32 +19,29 @@ describe('resolveTycoonBase', () => {
     })
 })
 
-describe('tycoonReplayUrl', () => {
-    it('builds the replay URL', () => {
-        expect(tycoonReplayUrl('0xabc')).toBe('https://tycoon.sodaxscan.com/replay/0xabc')
+describe('tycoonMessageId', () => {
+    it('accepts positive integers as numbers or digit strings', () => {
+        expect(tycoonMessageId(1286803)).toBe('1286803')
+        expect(tycoonMessageId('1286803')).toBe('1286803')
+        expect(tycoonMessageId(1)).toBe('1')
     })
-    it('url-encodes the identifier', () => {
-        expect(tycoonReplayUrl('a/b?c#d e')).toBe('https://tycoon.sodaxscan.com/replay/a%2Fb%3Fc%23d%20e')
-    })
-    it('accepts a numeric serial', () => {
-        expect(tycoonReplayUrl(42)).toBe('https://tycoon.sodaxscan.com/replay/42')
-    })
-    it('returns null for an empty id or a disabled base', () => {
-        for (const v of ['', '  ', null, undefined]) expect(tycoonReplayUrl(v)).toBeNull()
-        expect(tycoonReplayUrl('0xabc', null)).toBeNull()
+    it('rejects everything else', () => {
+        for (const v of [0, -5, 1.5, NaN, Infinity, '0', '007', '-1', '12a', '1e3', ' 12', '12 ', '1.5', '', null, undefined, {}, [], '0xabc', 2 ** 60])
+            expect(tycoonMessageId(v)).toBeNull()
     })
 })
 
-describe('tycoonReplayId', () => {
-    it('prefers intent hash, then source tx hash, then serial', () => {
-        expect(tycoonReplayId({ intent_tx_hash: '0xi', src_tx_hash: '0xs', sn: 3 })).toBe('0xi')
-        expect(tycoonReplayId({ intent_tx_hash: null, src_tx_hash: '0xs', sn: 3 })).toBe('0xs')
-        expect(tycoonReplayId({ src_tx_hash: null, sn: 3 })).toBe('3')
-        expect(tycoonReplayId({ sn: 0 })).toBe('0')
+describe('tycoonReplayUrl', () => {
+    it('builds /replay/msg-<id>', () => {
+        expect(tycoonReplayUrl(1286803)).toBe('https://tycoon.sodaxscan.com/replay/msg-1286803')
+        expect(tycoonReplayUrl('42')).toBe('https://tycoon.sodaxscan.com/replay/msg-42')
     })
-    it('returns null when nothing is present', () => {
-        expect(tycoonReplayId({ sn: null })).toBeNull()
-        expect(tycoonReplayId(null)).toBeNull()
+    it('uses the given base', () => {
+        expect(tycoonReplayUrl(7, 'https://staging.example.com')).toBe('https://staging.example.com/replay/msg-7')
+    })
+    it('returns null for an invalid id (hashes, serials with letters, empty) or a disabled base', () => {
+        for (const v of ['0xabc', 'a/b', '', '  ', null, undefined, 0, -1]) expect(tycoonReplayUrl(v)).toBeNull()
+        expect(tycoonReplayUrl(42, null)).toBeNull()
     })
 })
 
@@ -64,15 +61,15 @@ describe('withThemeParam', () => {
         for (const p of ['Dark', '', null, undefined, 'blue', 'dark ']) expect(withThemeParam('https://t.example/', p)).toBe('https://t.example/')
     })
     it('keeps an existing query and hash, and replaces an existing theme param', () => {
-        expect(withThemeParam('https://t.example/replay/0x1?a=1&b=2#x', 'dark')).toBe('https://t.example/replay/0x1?a=1&b=2&theme=dark#x')
+        expect(withThemeParam('https://t.example/replay/msg-1?a=1&b=2#x', 'dark')).toBe('https://t.example/replay/msg-1?a=1&b=2&theme=dark#x')
         expect(withThemeParam('https://t.example/?theme=light&a=1', 'dark')).toBe('https://t.example/?a=1&theme=dark')
     })
     it('keeps the kill switch: null stays null', () => {
         expect(withThemeParam(null, 'dark')).toBeNull()
-        expect(withThemeParam(tycoonReplayUrl('', null), 'dark')).toBeNull()
+        expect(withThemeParam(tycoonReplayUrl(1, null), 'dark')).toBeNull()
     })
-    it('works on a replay url with an encoded id', () => {
-        expect(withThemeParam(tycoonReplayUrl('a/b'), 'system')).toBe('https://tycoon.sodaxscan.com/replay/a%2Fb?theme=system')
+    it('works on a replay url', () => {
+        expect(withThemeParam(tycoonReplayUrl(1286803), 'dark')).toBe('https://tycoon.sodaxscan.com/replay/msg-1286803?theme=dark')
     })
 })
 
@@ -106,8 +103,8 @@ describe('TycoonSegment', () => {
 
 describe('TycoonReplayAnchor', () => {
     it('links to the replay in the same tab', () => {
-        const el = TycoonReplayAnchor({ href: tycoonReplayUrl('0xintent') })
-        expect(el.props.href).toBe('https://tycoon.sodaxscan.com/replay/0xintent')
+        const el = TycoonReplayAnchor({ href: tycoonReplayUrl(1286803) })
+        expect(el.props.href).toBe('https://tycoon.sodaxscan.com/replay/msg-1286803')
         expect(el.props.target).toBeUndefined()
         expect(el.props.rel).toBeUndefined()
         expect(el.props.children).toBe('View in Tycoon mode')
