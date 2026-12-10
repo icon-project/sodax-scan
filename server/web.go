@@ -26,7 +26,7 @@ var staticFS embed.FS
 
 const (
 	siblingPollWindow = 5 * time.Minute
-	maxListPage       = 100000
+	maxListRows       = 10000
 )
 
 var (
@@ -258,7 +258,7 @@ func parseFilters(q url.Values, sizes []int) FilterState {
 		Src:    q.Get("src_network"),
 		Dst:    q.Get("dest_network"),
 		Action: q.Get("action_type"),
-		Page:   min(max(intParam(q.Get("p"), 1), 1), maxListPage),
+		Page:   max(intParam(q.Get("p"), 1), 1),
 		Size:   20,
 	}
 	if _, ok := kindConditions[f.Kind]; !ok {
@@ -447,11 +447,13 @@ type IndexData struct {
 }
 
 func (w *Web) loadList(ctx context.Context, f FilterState, sizes []int, base string) (ListData, error) {
+	lastPage := maxListRows / f.Size
+	f.Page = min(f.Page, lastPage)
 	page, err := w.store.Messages(ctx, (f.Page-1)*f.Size, f.Size, f.store())
 	if err != nil {
 		return ListData{}, err
 	}
-	pager := newPager(base, f, page.Pagination.Total, sizes)
+	pager := newPager(base, f, min(page.Pagination.Total, lastPage), sizes)
 	return ListData{
 		Items:         w.view.listItems(page.Rows),
 		FiltersActive: f.activeCount() > 0,
@@ -520,7 +522,7 @@ func (w *Web) liveFragment(rw http.ResponseWriter, r *http.Request) error {
 
 func (w *Web) feed(rw http.ResponseWriter, r *http.Request) error {
 	q := r.URL.Query()
-	f := FilterState{Page: min(max(intParam(q.Get("p"), 1), 1), maxListPage), Size: 20}
+	f := FilterState{Page: max(intParam(q.Get("p"), 1), 1), Size: 20}
 	if n := intParam(q.Get("ps"), 0); slices.Contains(feedSizes, n) {
 		f.Size = n
 	}

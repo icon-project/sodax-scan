@@ -30,6 +30,7 @@ const (
 const (
 	dbStatementTimeout = "5s"
 	dbGateWait         = 500 * time.Millisecond
+	dbHeavySlots       = 1
 	lightMaxSkip       = 200
 )
 
@@ -53,7 +54,7 @@ func newStore(ctx context.Context) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	gate := newDBGate(dbMaxConns, dbGateWait)
+	gate := newDBGate(dbMaxConns, dbHeavySlots, dbGateWait)
 	go gate.reportShed(ctx, time.Minute)
 	return &Store{pool: pool, counts: newCountCache(10*time.Second, 500), gate: gate}, nil
 }

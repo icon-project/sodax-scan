@@ -59,9 +59,10 @@ Do not change either value, and do not edit the guard test to make it pass. If t
 
 Further protection, in order of what a request hits:
 
-- nginx 403s known AI crawlers by user agent, and rate limits per IP.
+- nginx 403s known AI crawlers and a scraper with fake Edge 120-122 user agents (`$blocked_agent`), and rate limits per IP.
 - nginx caches public pages (`proxy_cache pages`, 10 MB keys, 200 MB disk max). The server opts a page in with `X-Accel-Expires` via `Web.shared`; admin requests (`sodax_debug` cookie) are never cached. When the server is busy or erroring, nginx serves the stale copy.
-- `server/gate.go` allows at most `dbMaxConns` queries at once, keeps one seat for light queries (lookups by id, unfiltered first pages), and returns 503 after 500 ms of waiting. Every query has a 5 s `statement_timeout`.
+- List pages stop at `maxListRows` (10,000 rows); deeper browsing goes through search or `/api`.
+- `server/gate.go` allows at most `dbMaxConns` queries at once, allows only one heavy query (filters, deep pages, search) at a time so a 2 vCPU instance keeps headroom, and returns 503 after 500 ms of waiting. Every query has a 5 s `statement_timeout`.
 
 See `docs/monitoring.md` for alarms and `deploy traffic`.
 

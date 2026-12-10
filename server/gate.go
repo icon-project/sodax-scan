@@ -17,10 +17,10 @@ type dbGate struct {
 	shed  atomic.Int64
 }
 
-func newDBGate(slots int, wait time.Duration) *dbGate {
+func newDBGate(slots, heavySlots int, wait time.Duration) *dbGate {
 	return &dbGate{
 		all:   make(chan struct{}, slots),
-		heavy: make(chan struct{}, max(slots-1, 1)),
+		heavy: make(chan struct{}, heavySlots),
 		wait:  wait,
 	}
 }

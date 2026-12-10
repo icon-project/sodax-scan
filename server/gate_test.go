@@ -10,19 +10,20 @@ import (
 )
 
 func TestDBGateKeepsASeatForLightQueries(t *testing.T) {
-	g := newDBGate(4, 20*time.Millisecond)
+	g := newDBGate(4, 1, 20*time.Millisecond)
 	ctx := context.Background()
-	for i := 0; i < 3; i++ {
-		if _, err := g.enter(ctx, true); err != nil {
-			t.Fatalf("heavy %d: %v", i, err)
-		}
+	if _, err := g.enter(ctx, true); err != nil {
+		t.Fatalf("heavy: %v", err)
 	}
 	if _, err := g.enter(ctx, true); !errors.Is(err, errBusy) {
-		t.Fatalf("4th heavy: got %v, want errBusy", err)
+		t.Fatalf("2nd heavy: got %v, want errBusy", err)
 	}
-	leave, err := g.enter(ctx, false)
-	if err != nil {
-		t.Fatalf("light query blocked by heavy load: %v", err)
+	var leave func()
+	for i := 0; i < 3; i++ {
+		var err error
+		if leave, err = g.enter(ctx, false); err != nil {
+			t.Fatalf("light query %d blocked by heavy load: %v", i, err)
+		}
 	}
 	if _, err := g.enter(ctx, false); !errors.Is(err, errBusy) {
 		t.Fatalf("5th query: got %v, want errBusy", err)
