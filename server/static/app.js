@@ -114,6 +114,60 @@
     });
   }
 
+  function initMenuForms() {
+    document.querySelectorAll('form[data-menu-form]').forEach(function (form) {
+      var apply = form.querySelector('[data-apply]');
+      var inputs = Array.prototype.slice.call(form.querySelectorAll('.menu-input'));
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var params = new URLSearchParams();
+        new FormData(form).forEach(function (v, k) { if (v !== '') params.append(k, v); });
+        var qs = params.toString();
+        location.href = form.getAttribute('action') + (qs ? '?' + qs : '');
+      });
+      if (!form.hasAttribute('data-multi')) {
+        apply.hidden = true;
+        form.addEventListener('change', function () { form.requestSubmit(); });
+        return;
+      }
+      var picked = form.querySelector('[data-picked]');
+      var max = Number(form.dataset.max) || inputs.length;
+      var initial = selection();
+      function selection() {
+        return inputs.filter(function (i) { return i.checked; }).map(function (i) { return i.value; }).join(',');
+      }
+      function render() {
+        var checked = inputs.filter(function (i) { return i.checked; });
+        picked.textContent = '';
+        checked.forEach(function (i) {
+          var chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'picked-chip';
+          chip.dataset.value = i.value;
+          chip.setAttribute('aria-label', 'Remove ' + i.dataset.label);
+          chip.textContent = i.dataset.label + ' ';
+          var x = document.createElement('span');
+          x.setAttribute('aria-hidden', 'true');
+          x.textContent = '×';
+          chip.appendChild(x);
+          picked.appendChild(chip);
+        });
+        picked.hidden = checked.length === 0;
+        inputs.forEach(function (i) { i.disabled = !i.checked && checked.length >= max; });
+        apply.hidden = selection() === initial;
+      }
+      picked.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var chip = e.target.closest('.picked-chip');
+        if (!chip) return;
+        inputs.forEach(function (i) { if (i.value === chip.dataset.value) i.checked = false; });
+        render();
+      });
+      form.addEventListener('change', render);
+      render();
+    });
+  }
+
   function initAutosubmit() {
     document.addEventListener('change', function (e) {
       if (e.target.matches('select[data-autosubmit]')) e.target.form.submit();
@@ -344,6 +398,7 @@
   document.addEventListener('DOMContentLoaded', function () {
     initThemePicker();
     initMenus();
+    initMenuForms();
     initAutosubmit();
     initCopy();
     initLive();

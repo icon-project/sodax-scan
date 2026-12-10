@@ -41,28 +41,32 @@
 
 {{define "filters"}}
 <div class="filters {{if .compact}}filters-compact{{else}}filters-bar{{end}}">
-  {{range .menus}}
+  {{range .menus}}{{$m := .}}
   <details class="menu" data-menu>
     <summary class="chip{{if .Active}} is-active{{end}}">
-      {{.Label}}
+      {{.Label}}{{if .Count}} · {{.Count}}{{end}}
       <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.17l3.71-3.94a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg>
     </summary>
-    <div class="menu-panel{{if .Wide}} is-wide{{end}}">
+    <form class="menu-panel{{if .Wide}} is-wide{{end}}" method="get" action="/" data-menu-form{{if .Multi}} data-multi data-max="5"{{end}}>
+      {{range .Hidden}}<input type="hidden" name="{{.Key}}" value="{{.Value}}">{{end}}
+      {{if .Multi}}<div class="menu-picked" data-picked hidden></div>{{end}}
       {{if .Searchable}}
       <div class="menu-search"><input type="text" data-menu-filter placeholder="Filter networks..." aria-label="Filter networks"></div>
       {{end}}
       <ul class="menu-list">
         {{range .Items}}
         <li{{with .Search}} data-search="{{.}}"{{end}}>
-          <a href="{{.Href}}" rel="nofollow" class="menu-item{{if .Current}} is-current{{end}}{{if .Selected}} is-selected{{end}}"{{if or .Current .Selected}} aria-current="true"{{end}}>
+          <label class="menu-item">
+            <input class="menu-input" type="{{if $m.Multi}}checkbox{{else}}radio{{end}}" name="{{$m.Param}}" value="{{.Value}}" data-label="{{.Label}}"{{if .Checked}} checked{{end}}>
             {{with .Icon}}<span class="net-icon net-icon-16"><img alt="" src="{{.}}" width="16" height="16"></span>{{end}}
             {{with .Pill}}{{template "statusPill" .}}{{else}}{{.Label}}{{end}}
-            {{if .Selected}}<svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" class="menu-check"><path fill-rule="evenodd" clip-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0L3.3 9.7a1 1 0 111.4-1.4l3.8 3.8 6.8-6.8a1 1 0 011.4 0z"/></svg>{{end}}
-          </a>
+            <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" class="menu-check"><path fill-rule="evenodd" clip-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0L3.3 9.7a1 1 0 111.4-1.4l3.8 3.8 6.8-6.8a1 1 0 011.4 0z"/></svg>
+          </label>
         </li>
         {{end}}
       </ul>
-    </div>
+      <div class="menu-actions" data-apply><button type="submit" class="menu-apply">{{if .Multi}}Okay{{else}}Apply{{end}}</button></div>
+    </form>
   </details>
   {{end}}
   <a href="/" class="reset-link">Reset</a>

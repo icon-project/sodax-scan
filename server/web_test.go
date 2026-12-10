@@ -1,6 +1,8 @@
 package main
 
 import (
+	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -226,34 +228,49 @@ func TestHashLink(t *testing.T) {
 	}
 }
 
-func TestFilterLinks(t *testing.T) {
-	f := parseFilters(url.Values{"src_network": {"146"}, "kind": {"bogus"}, "ps": {"7"}, "p": {"3"}}, indexSizes)
-	if f.Kind != "" || f.Size != 20 || f.Page != 3 {
+func TestFilterForms(t *testing.T) {
+	f := parseFilters(url.Values{"src_network": {"146", "15"}, "kind": {"bogus"}, "ps": {"7"}, "p": {"3"}}, indexSizes)
+	if f.Kind != "" || f.Size != 20 || f.Page != 3 || f.Src != "146,15" {
 		t.Errorf("parse = %+v", f)
 	}
-	if toggleCSV("146,15", "146") != "15" || toggleCSV("15", "146") != "15,146" || toggleCSV("", "1") != "1" {
-		t.Error("toggleCSV")
-	}
 	w := testWeb(t)
-	menus := w.filterMenus(f)
+	menus := w.filterMenus(FilterState{Src: "146", Kind: "relay", Size: 50})
 	src := menus[2]
-	if !src.Active {
-		t.Error("source menu should be active")
+	if !src.Active || !src.Multi || src.Param != "src_network" || src.Count != 1 {
+		t.Errorf("source menu = %+v", src)
+	}
+	if fmt.Sprint(src.Hidden) != "[{kind relay} {ps 50}]" {
+		t.Errorf("source hidden = %v", src.Hidden)
 	}
 	for _, it := range src.Items {
-		if it.Label == "Sonic" && (!it.Selected || it.Href != "/") {
-			t.Errorf("sonic item = %+v", it)
-		}
-		if it.Label == "NEAR" && it.Href != "/?src_network=146%2C15" {
-			t.Errorf("near item = %+v", it)
+		if it.Value == "146" && !it.Checked || it.Value == "15" && it.Checked {
+			t.Errorf("item = %+v", it)
 		}
 	}
-	p := newPager("/", f, 5, indexSizes)
+	p := newPager("/", FilterState{Page: 3, Size: 20, Src: "146"}, 5, indexSizes)
 	if p.Page != 3 || p.Prev != "/?p=2&src_network=146" || p.Next != "/?p=4&src_network=146" || p.First != "/?src_network=146" {
 		t.Errorf("pager = %+v", p)
 	}
 	if formatThousands(1234567) != "1,234,567" || formatThousands(12) != "12" {
 		t.Error("formatThousands")
+	}
+}
+
+func TestFiltersRejectCrawlerCombos(t *testing.T) {
+	w := testWeb(t)
+	good, err := w.filtersFrom(url.Values{"src_network": {"146,15,146"}, "action_type": {"deposit"}, "status": {"Executed"}}, indexSizes)
+	if err != nil || good.Src != "146,15" || good.Action != "Deposit" || good.Status != "executed" {
+		t.Errorf("good = %+v, %v", good, err)
+	}
+	for name, q := range map[string]url.Values{
+		"unknown network": {"dest_network": {"146,1768124270"}},
+		"too many":        {"src_network": {"146,15,146,15"}, "dest_network": {"146", "15", "133", "66", "48", "607"}},
+		"unknown action":  {"action_type": {"drop table"}},
+		"unknown status":  {"status": {"weird"}},
+	} {
+		if _, err := w.filtersFrom(q, indexSizes); !errors.Is(err, errNotFound) {
+			t.Errorf("%s: err = %v", name, err)
+		}
 	}
 }
 
@@ -286,6 +303,12 @@ func TestRenderPages(t *testing.T) {
 		if !strings.Contains(index, want) {
 			t.Errorf("index missing %q", want)
 		}
+	}
+	if !strings.Contains(index, `type="checkbox" name="src_network" value="146" data-label="Sonic" checked`) {
+		t.Error("source menu should render a checked Sonic checkbox")
+	}
+	if regexp.MustCompile(`href="/\?[^"]*(kind|status|src_network|dest_network|action_type)=[^"]*"[^>]*class="menu-item`).MatchString(index) {
+		t.Error("filter menus must be forms, not crawlable links")
 	}
 	if regexp.MustCompile(`style=`).MatchString(index) {
 		t.Error("inline style attributes break the CSP")

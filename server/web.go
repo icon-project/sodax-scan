@@ -10,6 +10,7 @@ import (
 	"html/template"
 	"io/fs"
 	"log"
+	"maps"
 	"net/http"
 	"net/url"
 	"slices"
@@ -252,12 +253,13 @@ type FilterState struct {
 }
 
 func parseFilters(q url.Values, sizes []int) FilterState {
+	joined := func(k string) string { return strings.Join(q[k], ",") }
 	f := FilterState{
 		Kind:   q.Get("kind"),
 		Status: strings.ToLower(q.Get("status")),
-		Src:    q.Get("src_network"),
-		Dst:    q.Get("dest_network"),
-		Action: q.Get("action_type"),
+		Src:    joined("src_network"),
+		Dst:    joined("dest_network"),
+		Action: joined("action_type"),
 		Page:   max(intParam(q.Get("p"), 1), 1),
 		Size:   20,
 	}
@@ -268,6 +270,45 @@ func parseFilters(q url.Values, sizes []int) FilterState {
 		f.Size = n
 	}
 	return f
+}
+
+const maxFilterValues = 5
+
+func (w *Web) filtersFrom(q url.Values, sizes []int) (FilterState, error) {
+	f := parseFilters(q, sizes)
+	network := func(v string) (string, bool) { return v, w.view.nets.KeyOf(v) != "" }
+	action := func(v string) (string, bool) {
+		i := slices.IndexFunc(msgActionTypes, func(a string) bool { return strings.EqualFold(a, v) })
+		if i < 0 {
+			return "", false
+		}
+		return msgActionTypes[i], true
+	}
+	var ok [3]bool
+	f.Src, ok[0] = allowedList(f.Src, network)
+	f.Dst, ok[1] = allowedList(f.Dst, network)
+	f.Action, ok[2] = allowedList(f.Action, action)
+	if !ok[0] || !ok[1] || !ok[2] || (f.Status != "" && !slices.Contains(statusFilters, f.Status)) {
+		return f, errNotFound
+	}
+	return f, nil
+}
+
+func allowedList(csv string, allow func(string) (string, bool)) (string, bool) {
+	var out []string
+	for _, v := range strings.Split(csv, ",") {
+		if v = strings.TrimSpace(v); v == "" {
+			continue
+		}
+		c, ok := allow(v)
+		if !ok {
+			return "", false
+		}
+		if !slices.Contains(out, c) {
+			out = append(out, c)
+		}
+	}
+	return strings.Join(out, ","), len(out) <= maxFilterValues
 }
 
 func (f FilterState) query(withPage bool) url.Values {
@@ -298,13 +339,6 @@ func hrefWith(base string, q url.Values) string {
 	return base + "?" + q.Encode()
 }
 
-func (f FilterState) with(mod func(*FilterState)) string {
-	next := f
-	next.Page = 1
-	mod(&next)
-	return hrefWith("/", next.query(false))
-}
-
 func (f FilterState) store() Filter {
 	return Filter{Status: f.Status, SrcNetwork: f.Src, DestNetwork: f.Dst, ActionType: f.Action, Kind: f.Kind}
 }
@@ -319,19 +353,6 @@ func (f FilterState) activeCount() int {
 	return n
 }
 
-func toggleCSV(csv, id string) string {
-	var vals []string
-	if csv != "" {
-		vals = strings.Split(csv, ",")
-	}
-	if i := slices.Index(vals, id); i >= 0 {
-		vals = slices.Delete(vals, i, i+1)
-	} else {
-		vals = append(vals, id)
-	}
-	return strings.Join(vals, ",")
-}
-
 func csvHas(csv, id string) bool {
 	for _, v := range strings.Split(csv, ",") {
 		if strings.TrimSpace(v) == id {
@@ -342,60 +363,74 @@ func csvHas(csv, id string) bool {
 }
 
 type FilterItem struct {
-	Label    string
-	Href     string
-	Current  bool
-	Selected bool
-	Icon     string
-	Pill     *Pill
-	Search   string
+	Label   string
+	Value   string
+	Checked bool
+	Icon    string
+	Pill    *Pill
+	Search  string
 }
 
 type FilterMenu struct {
 	Label      string
+	Param      string
 	Active     bool
+	Multi      bool
+	Count      int
 	Searchable bool
 	Wide       bool
+	Hidden     []KV
 	Items      []FilterItem
 }
 
 func (w *Web) filterMenus(f FilterState) []FilterMenu {
-	route := FilterMenu{Label: "Route", Active: f.Kind != ""}
-	route.Items = append(route.Items, FilterItem{Label: "All Routes", Href: f.with(func(n *FilterState) { n.Kind = "" }), Current: f.Kind == ""})
-	for _, k := range messageKinds {
-		route.Items = append(route.Items, FilterItem{Label: k.Label, Href: f.with(func(n *FilterState) { n.Kind = k.Value }), Current: f.Kind == k.Value})
+	menu := func(label, param, current string, multi bool) FilterMenu {
+		m := FilterMenu{Label: label, Param: param, Active: current != "", Multi: multi}
+		if multi && current != "" {
+			m.Count = len(strings.Split(current, ","))
+		}
+		q := f.query(false)
+		q.Del(param)
+		for _, k := range slices.Sorted(maps.Keys(q)) {
+			m.Hidden = append(m.Hidden, KV{k, q.Get(k)})
+		}
+		return m
 	}
 
-	status := FilterMenu{Label: "Status", Active: f.Status != ""}
-	status.Items = append(status.Items, FilterItem{Label: "All Status", Href: f.with(func(n *FilterState) { n.Status = "" }), Current: f.Status == ""})
+	route := menu("Route", "kind", f.Kind, false)
+	route.Items = append(route.Items, FilterItem{Label: "All Routes", Checked: f.Kind == ""})
+	for _, k := range messageKinds {
+		route.Items = append(route.Items, FilterItem{Label: k.Label, Value: k.Value, Checked: f.Kind == k.Value})
+	}
+
+	status := menu("Status", "status", f.Status, false)
+	status.Items = append(status.Items, FilterItem{Label: "All Status", Checked: f.Status == ""})
 	for _, s := range statusFilters {
 		p := statusPill(s)
-		status.Items = append(status.Items, FilterItem{Label: p.Label, Pill: &p, Href: f.with(func(n *FilterState) { n.Status = s }), Current: f.Status == s})
+		status.Items = append(status.Items, FilterItem{Label: p.Label, Value: s, Pill: &p, Checked: f.Status == s})
 	}
 
-	network := func(label, csv string, set func(*FilterState, string)) FilterMenu {
-		m := FilterMenu{Label: label, Active: csv != "", Searchable: true, Wide: true}
-		m.Items = append(m.Items, FilterItem{Label: "All Networks", Href: f.with(func(n *FilterState) { set(n, "") }), Current: csv == ""})
+	network := func(label, param, csv string) FilterMenu {
+		m := menu(label, param, csv, true)
+		m.Searchable, m.Wide = true, true
 		for _, nw := range w.view.nets.List() {
 			m.Items = append(m.Items, FilterItem{
-				Label:    nw.Name,
-				Icon:     nw.Logo,
-				Search:   strings.ToLower(nw.Key + " " + nw.Name),
-				Selected: csvHas(csv, nw.Nid),
-				Href:     f.with(func(n *FilterState) { set(n, toggleCSV(csv, nw.Nid)) }),
+				Label:   nw.Name,
+				Value:   nw.Nid,
+				Icon:    nw.Logo,
+				Search:  strings.ToLower(nw.Key + " " + nw.Name),
+				Checked: csvHas(csv, nw.Nid),
 			})
 		}
 		return m
 	}
-	src := network("Source", f.Src, func(n *FilterState, v string) { n.Src = v })
-	dst := network("Destination", f.Dst, func(n *FilterState, v string) { n.Dst = v })
 
-	action := FilterMenu{Label: "Action", Active: f.Action != "", Wide: true}
-	action.Items = append(action.Items, FilterItem{Label: "All Actions", Href: f.with(func(n *FilterState) { n.Action = "" }), Current: f.Action == ""})
+	action := menu("Action", "action_type", f.Action, true)
+	action.Wide = true
 	for _, a := range msgActionTypes {
-		action.Items = append(action.Items, FilterItem{Label: a, Selected: csvHas(f.Action, a), Href: f.with(func(n *FilterState) { n.Action = toggleCSV(f.Action, a) })})
+		action.Items = append(action.Items, FilterItem{Label: a, Value: a, Checked: csvHas(f.Action, a)})
 	}
-	return []FilterMenu{route, status, src, dst, action}
+	return []FilterMenu{route, status, network("Source", "src_network", f.Src), network("Destination", "dest_network", f.Dst), action}
 }
 
 type Pager struct {
@@ -490,8 +525,14 @@ func formatThousands(n int64) string {
 }
 
 func (w *Web) index(rw http.ResponseWriter, r *http.Request) error {
-	f := parseFilters(r.URL.Query(), indexSizes)
+	f, err := w.filtersFrom(r.URL.Query(), indexSizes)
+	if err != nil {
+		return err
+	}
 	list, err := w.loadList(r.Context(), f, indexSizes, "/")
+	if errors.Is(err, errBusy) {
+		return err
+	}
 	if err != nil {
 		log.Printf("index list: %v", err)
 		list = ListData{Error: true}
@@ -508,7 +549,10 @@ func (w *Web) index(rw http.ResponseWriter, r *http.Request) error {
 }
 
 func (w *Web) liveFragment(rw http.ResponseWriter, r *http.Request) error {
-	f := parseFilters(r.URL.Query(), indexSizes)
+	f, err := w.filtersFrom(r.URL.Query(), indexSizes)
+	if err != nil {
+		return err
+	}
 	list, err := w.loadList(r.Context(), f, indexSizes, "/")
 	if err != nil {
 		return err
