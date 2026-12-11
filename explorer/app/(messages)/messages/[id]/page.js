@@ -46,7 +46,14 @@ export default async function MessageDetailPage({ params, searchParams }) {
     return (
         <div>
             <Hero>
-                <PageTitle before="Message" accent="info" />
+                <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
+                    <div className="min-w-0 w-full sm:w-auto">
+                        <PageTitle before="Message" accent="info" />
+                    </div>
+                    <div className="pb-2 sm:pb-6 shrink-0">
+                        <TycoonReplayLink id={tycoonMessageId(msgData.id) ?? tycoonMessageId(id)} />
+                    </div>
+                </div>
             </Hero>
 
             <HeroOverlap>
@@ -69,7 +76,6 @@ export default async function MessageDetailPage({ params, searchParams }) {
                 <Link className="hover:underline underline-offset-2 text-sm pr-2" href={`/`}>
                     Back to Messages
                 </Link>
-                <TycoonReplayLink id={tycoonMessageId(msgData.id) ?? tycoonMessageId(id)} />
             </div>
         </div>
     )

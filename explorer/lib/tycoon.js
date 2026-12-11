@@ -1,6 +1,6 @@
 // Tycoon mode link-out (seasonal, planned to be removed after January 2027).
 // To remove: delete lib/tycoon.js, components/tycoon-link.js, components/use-theme-pref.js, test/tycoon.test.js
-// and the "Tycoon mode" blocks in app/globals.css (.tp-link, .tp-going, .tycoon-replay); in
+// and the "Tycoon mode" blocks in app/globals.css (.tp-link, .tp-going, .tycoon-replay, .tycoon-cta); in
 // components/theme-picker.js drop the fourth segment (TycoonSegment, `going`, the pageshow listener) and
 // restore the three-segment width in .tp-root; remove the <TycoonReplayLink /> line and its import in
 // app/(messages)/messages/[id]/page.js. (The ?theme= handling in lib/theme.js and lib/theme-script.js is

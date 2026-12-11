@@ -29,12 +29,31 @@ export function TycoonSegment({ href, onClick }) {
     )
 }
 
-// Quiet secondary link on the message detail page (same tab).
+export const TYCOON_REPLAY_LABEL = 'Watch it in Tycoon mode'
+
+// Little delivery truck. Its own colour is the button's chip text colour (yellow on espresso); on hover
+// the whole icon drives off to the right and a new one rolls in from the left (see .tycoon-cta in
+// globals.css). Decorative: the label carries the meaning.
+function TruckIcon() {
+    return (
+        <svg className="tycoon-cta-truck" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+            <rect x="1.5" y="6" width="12" height="9" rx="1.5" />
+            <path d="M14.5 9h4l3 3.2V15h-7z" />
+            <circle className="tycoon-cta-wheel" cx="6.5" cy="16.5" r="2.4" stroke="rgb(72 52 52)" strokeWidth="1.4" />
+            <circle className="tycoon-cta-wheel" cx="17.5" cy="16.5" r="2.4" stroke="rgb(72 52 52)" strokeWidth="1.4" />
+        </svg>
+    )
+}
+
+// The message page's call to action: a chunky yellow-soda button in the hero (same tab, plain anchor).
 export function TycoonReplayAnchor({ href }) {
     if (!href) return null
     return (
-        <a className="tycoon-replay hover:underline underline-offset-2 text-sm pr-2 text-fg-muted" href={href} aria-label="View this transaction in Tycoon mode">
-            View in Tycoon mode
+        <a className="tycoon-replay tycoon-cta" href={href}>
+            <span className="tycoon-cta-chip">
+                <TruckIcon />
+            </span>
+            <span className="tycoon-cta-label">{TYCOON_REPLAY_LABEL}</span>
         </a>
     )
 }

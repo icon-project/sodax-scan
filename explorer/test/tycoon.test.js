@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { DEFAULT_TYCOON_URL, TYCOON_BASE_URL, resolveTycoonBase, tycoonReplayUrl, tycoonMessageId, tycoonHomeUrl, withThemeParam, isPlainPrimaryClick, createGoController, SLIDE_MS, RESET_MS } from '../lib/tycoon'
-import { TycoonSegment, TycoonReplayAnchor } from '../components/tycoon-link'
+import { TycoonSegment, TycoonReplayAnchor, TYCOON_REPLAY_LABEL } from '../components/tycoon-link'
 
 describe('resolveTycoonBase', () => {
     it('defaults when unset', () => {
@@ -107,7 +107,9 @@ describe('TycoonReplayAnchor', () => {
         expect(el.props.href).toBe('https://tycoon.sodaxscan.com/replay/msg-1286803')
         expect(el.props.target).toBeUndefined()
         expect(el.props.rel).toBeUndefined()
-        expect(el.props.children).toBe('View in Tycoon mode')
+        expect(el.props.className).toContain('tycoon-cta')
+        expect(el.props.children[1].props.children).toBe(TYCOON_REPLAY_LABEL)
+        expect(TYCOON_REPLAY_LABEL).toBe('Watch it in Tycoon mode')
     })
     it('renders nothing without a url', () => {
         expect(TycoonReplayAnchor({ href: null })).toBeNull()

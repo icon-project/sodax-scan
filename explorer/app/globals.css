@@ -487,6 +487,87 @@ html .tp-root.tp-going .tp-seg[data-value] {
 .tp-root.tp-going .tp-link {
     color: rgb(var(--picker-icon-active));
 }
+/* Message page call to action (TycoonReplayAnchor, in the hero beside the title): a chunky yellow-soda
+   game button. Label espresso on yellow-soda is about 8:1 in both themes (fixed colours, not themed).
+   Hover: the truck drives off right and a new one rolls in from the left, the button lifts. Press: it
+   sinks into its own edge. Reduced motion: no animation or movement, only colour and edge change. */
+.tycoon-cta {
+    --cta-edge: 4px;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 6px 20px 6px 7px;
+    border-radius: 9999px;
+    background-color: theme('colors.yellow-soda');
+    color: theme('colors.espresso');
+    font-weight: 700;
+    font-size: 15px;
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+    box-shadow: 0 var(--cta-edge) 0 #a67f0d, 0 calc(var(--cta-edge) + 6px) 14px rgb(0 0 0 / 0.25);
+    transition: transform 140ms var(--ease-out), box-shadow 140ms var(--ease-out), background-color 140ms ease-out;
+    -webkit-tap-highlight-color: transparent;
+}
+.tycoon-cta-chip {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-radius: 9999px;
+    background-color: theme('colors.espresso');
+    color: theme('colors.yellow-soda');
+    overflow: hidden;
+}
+.tycoon-cta-truck {
+    width: 24px;
+    height: 24px;
+}
+.tycoon-cta-wheel {
+    fill: theme('colors.yellow-soda');
+}
+.tycoon-cta:hover {
+    background-color: #ffe35e;
+    transform: translateY(-2px);
+    box-shadow: 0 calc(var(--cta-edge) + 2px) 0 #a67f0d, 0 calc(var(--cta-edge) + 10px) 18px rgb(0 0 0 / 0.28);
+}
+.tycoon-cta:hover .tycoon-cta-truck {
+    animation: tycoon-drive 700ms cubic-bezier(0.55, 0, 0.35, 1) 1;
+}
+.tycoon-cta:active {
+    transform: translateY(calc(var(--cta-edge) - 1px));
+    box-shadow: 0 1px 0 #a67f0d, 0 3px 6px rgb(0 0 0 / 0.2);
+    background-color: #f5cc1b;
+    transition-duration: 60ms;
+}
+@keyframes tycoon-drive {
+    0% {
+        transform: translateX(0);
+    }
+    45% {
+        transform: translateX(30px);
+    }
+    46% {
+        transform: translateX(-30px);
+    }
+    100% {
+        transform: translateX(0);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .tycoon-cta,
+    .tycoon-cta:hover,
+    .tycoon-cta:active {
+        transform: none;
+        transition: background-color 100ms linear;
+    }
+    .tycoon-cta:hover .tycoon-cta-truck {
+        animation: none;
+    }
+}
 @media print {
     .tycoon-replay {
         display: none;
