@@ -2,6 +2,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { prefForKey } from '@/lib/theme'
 import { choosePref, readPref, watchTheme } from '@/lib/theme-client'
+import { REDUCED_MOTION_QUERY } from '@/lib/theme'
+import { TYCOON_BASE_URL, tycoonHomeUrl, withThemeParam, createGoController } from '@/lib/tycoon'
+import { TycoonSegment } from '@/components/tycoon-link'
+import { useThemePref } from '@/components/use-theme-pref'
 
 // Light / Dark / System segmented pill (docs/design-audit/dark-mode-spec.md 3).
 // The thumb position and the active icon colour are pure CSS on
@@ -43,19 +47,57 @@ const OPTIONS = [
     { value: 'system', label: 'System', Icon: MonitorIcon }
 ]
 
-export default function ThemePicker() {
+export default function ThemePicker({ tycoonBase = TYCOON_BASE_URL }) {
     // Server and first client render: System (matches the CSS default). The real
     // preference is read after mount, so there is no hydration mismatch.
     const [pref, setPref] = useState('system')
     const [popped, setPopped] = useState(null)
+    const [going, setGoing] = useState(false)
     const buttons = useRef({})
+    const go = useRef(null)
+    const home = tycoonHomeUrl(tycoonBase)
+    const livePref = useThemePref(Boolean(home))
+    // Bare address until mounted (no JS: it still works); then it carries the visitor's theme.
+    const href = home && withThemeParam(home, livePref)
 
     useEffect(() => {
         setPref(readPref())
         return watchTheme(setPref)
     }, [])
 
+    // Only with the Tycoon segment (kill switch: no state, no listeners). The controller owns the slide
+    // and reset timers; any pagehide or pageshow (Back, bfcache restore) puts the thumb back on the
+    // real theme, and a bfcache restore also re-reads the preference.
+    useEffect(() => {
+        if (!home) return undefined
+        go.current = createGoController({
+            setGoing,
+            assign: (url) => window.location.assign(url),
+            reduced: () => window.matchMedia(REDUCED_MOTION_QUERY).matches
+        })
+        const onHide = () => go.current.cancel()
+        const onShow = (e) => {
+            go.current.cancel()
+            if (e.persisted) setPref(readPref())
+        }
+        window.addEventListener('pagehide', onHide)
+        window.addEventListener('pageshow', onShow)
+        return () => {
+            window.removeEventListener('pagehide', onHide)
+            window.removeEventListener('pageshow', onShow)
+            go.current.cancel()
+            go.current = null
+        }
+    }, [home])
+
+    // Plain click: slide the thumb to the box, then navigate in the same tab. Anything else (modified or
+    // middle click, reduced motion, a second click while going) is left to the browser.
+    function goTycoon(e) {
+        if (go.current?.click(e, e.currentTarget.href)) e.preventDefault()
+    }
+
     function select(value, { focus = false } = {}) {
+        go.current?.cancel()
         setPref(choosePref(value))
         setPopped(value)
         if (focus) buttons.current[value]?.focus()
@@ -70,8 +112,9 @@ export default function ThemePicker() {
     }
 
     return (
-        <div className="tp-root" role="radiogroup" aria-label="Theme" onKeyDown={onKeyDown}>
+        <div className={`tp-root${home ? ' tp-has-link' : ''}${going ? ' tp-going' : ''}`}>
             <span className="tp-thumb" aria-hidden="true" />
+            <div className="tp-group" role="radiogroup" aria-label="Theme" onKeyDown={onKeyDown}>
             {OPTIONS.map(({ value, label, Icon }) => {
                 const checked = pref === value
                 return (
@@ -92,6 +135,8 @@ export default function ThemePicker() {
                     </button>
                 )
             })}
+            </div>
+            <TycoonSegment href={href} onClick={goTycoon} />
         </div>
     )
 }

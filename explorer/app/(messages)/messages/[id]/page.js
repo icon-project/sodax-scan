@@ -9,6 +9,8 @@ import IntentSiblings from '@/components/intent-siblings'
 import PageTitle from '@/components/page-title'
 import { Hero, HeroOverlap } from '@/components/hero'
 import { isAdmin } from '@/lib/admin-server'
+import { TycoonReplayLink } from '@/components/tycoon-link'
+import { tycoonMessageId } from '@/lib/tycoon'
 
 export default async function MessageDetailPage({ params, searchParams }) {
     const { id } = params
@@ -44,7 +46,14 @@ export default async function MessageDetailPage({ params, searchParams }) {
     return (
         <div>
             <Hero>
-                <PageTitle before="Message" accent="info" />
+                <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
+                    <div className="min-w-0 w-full sm:w-auto">
+                        <PageTitle before="Message" accent="info" />
+                    </div>
+                    <div className="pb-2 sm:pb-6 shrink-0">
+                        <TycoonReplayLink id={tycoonMessageId(msgData.id) ?? tycoonMessageId(id)} />
+                    </div>
+                </div>
             </Hero>
 
             <HeroOverlap>
