@@ -32,8 +32,21 @@
   </div>
 
   <div class="overlap">
-    <div id="live" data-live-url="{{.LiveURL}}" aria-live="off">{{template "live" .List}}</div>
+    <div id="live" data-live-url="{{.LiveURL}}" aria-live="off">{{if .List.Confirm}}{{template "confirmFilters" .List.Confirm}}{{else}}{{template "live" .List}}{{end}}</div>
   </div>
+</div>
+{{end}}
+
+{{define "confirmFilters"}}
+<div class="msg-list">
+<div role="status" class="empty">
+  <p class="empty-title">Filters ready</p>
+  <p class="empty-text">Load the messages that match these filters.</p>
+  <form method="get" action="/">
+    {{range .}}<input type="hidden" name="{{.Key}}" value="{{.Value}}">{{end}}
+    <button type="submit" class="btn-primary">Show results</button>
+  </form>
+</div>
 </div>
 {{end}}
 

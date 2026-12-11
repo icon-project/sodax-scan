@@ -380,3 +380,39 @@ func TestRobotsTxtBlocksFilterURLs(t *testing.T) {
 		}
 	}
 }
+
+func TestFilterTokens(t *testing.T) {
+	now := time.Unix(1786900000, 0)
+	tok := &filterTokens{key: []byte("k"), now: func() time.Time { return now }}
+	issued := tok.issue()
+	if !tok.valid(issued) || tok.valid("") || tok.valid("deadbeefdeadbeef") {
+		t.Fatal("fresh token checks")
+	}
+	tok.now = func() time.Time { return now.Add(23 * time.Hour) }
+	if !tok.valid(issued) {
+		t.Error("token should last 24h")
+	}
+	tok.now = func() time.Time { return now.Add(25 * time.Hour) }
+	if tok.valid(issued) {
+		t.Error("token should expire")
+	}
+}
+
+func TestFilteredPageWithoutTokenSkipsDB(t *testing.T) {
+	w := testWeb(t)
+	mux := http.NewServeMux()
+	w.routes(mux)
+	for _, path := range []string{"/?src_network=146", "/?src_network=146&t=bogus"} {
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest("GET", path, nil))
+		body := rec.Body.String()
+		if rec.Code != http.StatusOK || !strings.Contains(body, "Show results") || !strings.Contains(body, `name="t" value="`+w.tokens.issue()+`"`) {
+			t.Errorf("%s: status %d, confirm step missing", path, rec.Code)
+		}
+	}
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest("GET", "/fragments/messages?src_network=146", nil))
+	if rec.Code != http.StatusNotFound {
+		t.Errorf("fragment without token: status %d", rec.Code)
+	}
+}

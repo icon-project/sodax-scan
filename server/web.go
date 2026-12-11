@@ -52,6 +52,7 @@ type Web struct {
 	testnetURL string
 	mainnetURL string
 	admin      *Admin
+	tokens     *filterTokens
 }
 
 func newWeb(cfg Config, store *Store) (*Web, error) {
@@ -68,6 +69,7 @@ func newWeb(cfg Config, store *Store) (*Web, error) {
 		versions:   map[string]string{},
 		testnetURL: envOr("TESTNET_APP_URL", "https://testnet.sodaxscan.com"),
 		mainnetURL: envOr("MAINNET_APP_URL", "https://sodaxscan.com"),
+		tokens:     newFilterTokens(),
 	}
 	w.admin = adminFromEnv(w.mainnetURL, w.testnetURL)
 	for _, name := range []string{"app.css", "app.js"} {
@@ -250,6 +252,7 @@ const defaultTitle = "SODAX Scan · Fast and reliable message tracking"
 type FilterState struct {
 	Kind, Status, Src, Dst, Action string
 	Page, Size                     int
+	Token                          string
 }
 
 func parseFilters(q url.Values, sizes []int) FilterState {
@@ -262,6 +265,7 @@ func parseFilters(q url.Values, sizes []int) FilterState {
 		Action: joined("action_type"),
 		Page:   max(intParam(q.Get("p"), 1), 1),
 		Size:   20,
+		Token:  q.Get("t"),
 	}
 	if _, ok := kindConditions[f.Kind]; !ok {
 		f.Kind = ""
@@ -329,6 +333,9 @@ func (f FilterState) query(withPage bool) url.Values {
 	if withPage && f.Page > 1 {
 		q.Set("p", strconv.Itoa(f.Page))
 	}
+	if f.Token != "" && f.activeCount() > 0 {
+		q.Set("t", f.Token)
+	}
 	return q
 }
 
@@ -391,6 +398,9 @@ func (w *Web) filterMenus(f FilterState) []FilterMenu {
 		}
 		q := f.query(false)
 		q.Del(param)
+		if f.Token != "" {
+			q.Set("t", f.Token)
+		}
 		for _, k := range slices.Sorted(maps.Keys(q)) {
 			m.Hidden = append(m.Hidden, KV{k, q.Get(k)})
 		}
@@ -456,7 +466,7 @@ func newPager(base string, f FilterState, totalPages int, sizes []int) Pager {
 		First: at(1), Prev: at(page - 1), Next: at(page + 1), Last: at(total)}
 	q := f.query(false)
 	q.Del("ps")
-	for _, k := range []string{"kind", "status", "src_network", "dest_network", "action_type"} {
+	for _, k := range []string{"kind", "status", "src_network", "dest_network", "action_type", "t"} {
 		if v := q.Get(k); v != "" {
 			p.Hidden = append(p.Hidden, KV{k, v})
 		}
@@ -465,6 +475,7 @@ func newPager(base string, f FilterState, totalPages int, sizes []int) Pager {
 }
 
 type ListData struct {
+	Confirm       []KV
 	Items         []ListItem
 	FiltersActive bool
 	ResetHref     string
@@ -498,6 +509,9 @@ func (w *Web) loadList(ctx context.Context, f FilterState, sizes []int, base str
 }
 
 func (w *Web) totalText(ctx context.Context) string {
+	if w.store == nil {
+		return ""
+	}
 	data, err := w.store.TotalMessages(ctx, Filter{})
 	if err != nil {
 		log.Printf("total messages: %v", err)
@@ -529,6 +543,22 @@ func (w *Web) index(rw http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	confirmed := f.activeCount() == 0 || w.tokens.valid(f.Token)
+	f.Token = w.tokens.issue()
+	if !confirmed {
+		q := f.query(false)
+		var hidden []KV
+		for _, k := range slices.Sorted(maps.Keys(q)) {
+			hidden = append(hidden, KV{k, q.Get(k)})
+		}
+		return w.render(rw, http.StatusOK, "index", w.page(r, defaultTitle, IndexData{
+			Filters:     f,
+			Menus:       w.filterMenus(f),
+			ActiveCount: f.activeCount(),
+			Total:       w.totalText(r.Context()),
+			List:        ListData{Confirm: hidden},
+		}))
+	}
 	list, err := w.loadList(r.Context(), f, indexSizes, "/")
 	if errors.Is(err, errBusy) {
 		return err
@@ -552,6 +582,9 @@ func (w *Web) liveFragment(rw http.ResponseWriter, r *http.Request) error {
 	f, err := w.filtersFrom(r.URL.Query(), indexSizes)
 	if err != nil {
 		return err
+	}
+	if f.activeCount() > 0 && !w.tokens.valid(f.Token) {
+		return errNotFound
 	}
 	list, err := w.loadList(r.Context(), f, indexSizes, "/")
 	if err != nil {
