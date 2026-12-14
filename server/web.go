@@ -53,6 +53,7 @@ type Web struct {
 	mainnetURL string
 	admin      *Admin
 	tokens     *filterTokens
+	tycoon     string
 }
 
 func newWeb(cfg Config, store *Store) (*Web, error) {
@@ -70,6 +71,7 @@ func newWeb(cfg Config, store *Store) (*Web, error) {
 		testnetURL: envOr("TESTNET_APP_URL", "https://testnet.sodaxscan.com"),
 		mainnetURL: envOr("MAINNET_APP_URL", "https://sodaxscan.com"),
 		tokens:     newFilterTokens(),
+		tycoon:     tycoonBaseFromEnv(),
 	}
 	w.admin = adminFromEnv(w.mainnetURL, w.testnetURL)
 	for _, name := range []string{"app.css", "app.js"} {
@@ -218,6 +220,7 @@ type Page struct {
 	Year       int
 	Admin      bool
 	NoIndex    bool
+	TycoonURL  string
 	Content    any
 }
 
@@ -229,6 +232,7 @@ func (w *Web) page(r *http.Request, title string, content any) Page {
 		MainnetURL: w.mainnetURL,
 		Year:       w.view.now().Year(),
 		Admin:      w.admin.isAdmin(r),
+		TycoonURL:  tycoonHome(w.tycoon),
 		Content:    content,
 	}
 }
@@ -617,9 +621,10 @@ type Siblings struct {
 }
 
 type DetailData struct {
-	Detail   Detail
-	Siblings *Siblings
-	BackLink bool
+	Detail       Detail
+	Siblings     *Siblings
+	BackLink     bool
+	TycoonReplay string
 }
 
 func (w *Web) siblings(ctx context.Context, intentHash, currentID string, createdSec int64, initial []Row) *Siblings {
@@ -685,7 +690,7 @@ func (w *Web) message(rw http.ResponseWriter, r *http.Request) error {
 	intent := w.resolveIntentTxHash(r.Context(), row)
 	d := w.view.detail(row, intent)
 	d.Resubmit = w.resubmitFor(r, row, r.URL.RequestURI())
-	data := DetailData{Detail: d, Siblings: w.siblings(r.Context(), intent, d.ID, d.CreatedSec, nil), BackLink: true}
+	data := DetailData{Detail: d, Siblings: w.siblings(r.Context(), intent, d.ID, d.CreatedSec, nil), BackLink: true, TycoonReplay: tycoonReplay(w.tycoon, d.ID)}
 	settled := data.Siblings == nil || (data.Siblings.YoungUntil == 0 && len(data.Siblings.Items) > 0)
 	if rw.Header().Get(pageCacheHeader) != "" && settled && !strings.EqualFold(field(row, "status"), "pending") {
 		rw.Header().Set(pageCacheHeader, strconv.Itoa(finishedCacheSeconds))
