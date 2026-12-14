@@ -5,8 +5,8 @@ import { createPoller } from './poller';
 import { insertSolverMarketPlaceFill, readFillsCursor, writeFillsCursor } from './repo';
 
 /**
- * SolverMarketPlaceFills poller over the market-maker trades feed (NEAR and
- * LI.FI trades). With no cursor it starts after the newest trade. Env:
+ * SolverMarketPlaceFills poller over the market-maker trades feed (NEAR,
+ * LI.FI, Jupiter Z and Titan trades). With no cursor it starts after the newest trade. Env:
  *   SOLVER_FILLS_URL               sodax-data-backend base URL; unset = disabled
  *   SOLVER_FILLS_POLL_INTERVAL_MS  default 5000
  *   SOLVER_FILLS_PAGE_SIZE         default 100, backend max 500

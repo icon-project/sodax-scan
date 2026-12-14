@@ -2,16 +2,16 @@ import axios from 'axios';
 
 /**
  * Client for sodax-data-backend's market-maker trades feed. parseTradesPage
- * keeps only NEAR and LI.FI trades and only the fields the scanner needs;
+ * keeps only solver marketplace trades and only the fields the scanner needs;
  * order ids, prices and realised PnL are dropped here, so they never reach
  * the database or logs.
  */
 
-export type FillVenue = 'near' | 'lifi';
+export type FillVenue = 'near' | 'lifi' | 'jupiter' | 'titan';
 
 export interface MarketTrade {
   id: number;
-  /** Marketplace the fill came through, from the venue family. */
+  /** Marketplace the fill came through, from the trade's family. */
   venue: FillVenue;
   timestamp: string;
   /** Chain-specific tx or intent hash; for NEAR trades it equals the NEAR intent hash. */
@@ -20,7 +20,7 @@ export interface MarketTrade {
   assetOut: string;
   amountIn: number;
   amountOut: number;
-  /** Chain suffix of the venue, e.g. "arb" from "lifi:arb". */
+  /** Chain suffix of the venue, e.g. "arb" from "vault:arb". */
   chainIn: string;
   chainOut: string;
   notionalUsd: number | null;
@@ -61,14 +61,17 @@ export class FillsResponseError extends Error {
 
 const TRADES_PATH = '/v1/mm/quoter/trades';
 
-// Venue families that are solver marketplace fills. Others (sodax hub,
-// Kraken spot) are not cross-chain fills and have no place in `messages`.
-// The backend renamed NEAR's family from "near" to "near.far"; both are kept.
-const FILL_VENUE_FAMILIES: ReadonlyMap<string, FillVenue> = new Map([
-  ['near', 'near'],
-  ['near.far', 'near'],
-  ['lifi', 'lifi'],
+// Keyed by the trade's `family`, not its venue prefix: LI.FI and Titan
+// both report "vault:<chain>" venues.
+const FILL_FAMILIES: ReadonlyMap<string, FillVenue> = new Map([
+  ['near conf', 'near'],
+  ['li.fi', 'lifi'],
+  ['jupiter', 'jupiter'],
+  ['titan', 'titan'],
 ]);
+
+// Sodax hub and Kraken spot trades are not marketplace fills.
+const NON_FILL_FAMILIES: ReadonlySet<string> = new Set(['hub', 'kraken']);
 
 // YYYY-MM-DDTHH:MM[:SS[.fraction]] followed by Z or a UTC offset.
 export const ISO_TIMESTAMP_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
@@ -101,12 +104,12 @@ function finite(o: Obj, key: string): number {
   return v;
 }
 
-// "lifi:arb" → family "lifi", chain "arb".
-function splitVenue(o: Obj, key: string): { family: string; chain: string } {
+// "vault:arb" → chain "arb".
+function venueChain(o: Obj, key: string): string {
   const venue = str(o, key);
   const i = venue.indexOf(':');
-  if (i <= 0 || i === venue.length - 1) throw new FillsResponseError(`${key} "${venue}" is not "<family>:<chain>"`);
-  return { family: venue.slice(0, i).toLowerCase(), chain: venue.slice(i + 1).toLowerCase() };
+  if (i <= 0 || i === venue.length - 1) throw new FillsResponseError(`${key} "${venue}" is not "<kind>:<chain>"`);
+  return venue.slice(i + 1).toLowerCase();
 }
 
 function parseTrade(raw: Obj, id: number, venue: FillVenue): MarketTrade {
@@ -125,8 +128,8 @@ function parseTrade(raw: Obj, id: number, venue: FillVenue): MarketTrade {
     assetOut: str(raw, 'asset_out'),
     amountIn: finite(raw, 'amount_in'),
     amountOut: finite(raw, 'amount_out'),
-    chainIn: splitVenue(raw, 'in_venue').chain,
-    chainOut: splitVenue(raw, 'out_venue').chain,
+    chainIn: venueChain(raw, 'in_venue'),
+    chainOut: venueChain(raw, 'out_venue'),
     notionalUsd: notional,
   };
 }
@@ -159,9 +162,10 @@ export function parseTradesPage(body: unknown): TradesPage {
     newestId ??= id;
     previousId = id;
     try {
-      const { family } = splitVenue(raw, 'in_venue');
-      const venue = FILL_VENUE_FAMILIES.get(family);
-      if (!venue) continue;
+      const family = str(raw, 'family').toLowerCase();
+      if (NON_FILL_FAMILIES.has(family)) continue;
+      const venue = FILL_FAMILIES.get(family);
+      if (!venue) throw new FillsResponseError(`unknown family "${raw.family}"`);
       trades.push(parseTrade(raw, id, venue));
     } catch (err) {
       if (!(err instanceof FillsResponseError)) throw err;
