@@ -113,7 +113,7 @@ run() {
 	case "$1" in
 	indexer) pull && up indexer && smoke indexer ;;
 	scan) pull && up scan && restart_nginx && smoke scan ;;
-	all) pull && up $("${compose[@]}" config --services) && restart_nginx && smoke scan indexer ;;
+	all) pull && mapfile -t services < <("${compose[@]}" config --services) && up "${services[@]}" && restart_nginx && smoke scan indexer ;;
 	smoke) smoke scan indexer ;;
 	traffic) traffic "${@:2}" ;;
 	status) "${compose[@]}" ps ;;
@@ -185,7 +185,7 @@ header() {
 	branch="$(git -C "$repo" rev-parse --abbrev-ref HEAD)"
 	commit="$(git -C "$repo" log -1 --format='%h %s' | cut -c1-60)"
 	git -C "$repo" fetch -q 2>/dev/null || true
-	behind="$(git -C "$repo" rev-list --count HEAD..@{u} 2>/dev/null || echo "?")"
+	behind="$(git -C "$repo" rev-list --count "HEAD..@{u}" 2>/dev/null || echo "?")"
 	dirty="$(git -C "$repo" status --porcelain --untracked-files=no)"
 	echo
 	printf '  \e[1msodax-scan deploy\e[0m  (%s)\n' "$compose_file"
