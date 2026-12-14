@@ -16,8 +16,9 @@ const nearTrade = {
   price_out_usd: 0.3293424980120743,
   notional_usd: 251.102248,
   realised_usd: -0.00006,
-  in_venue: 'near:tron',
-  out_venue: 'near:tron',
+  family: 'NEAR Conf',
+  in_venue: 'near.far:tron',
+  out_venue: 'near.far:tron',
   tx_hash: 'ChvfP2pUJtw33sS7ib8wzu3VxYHFtDYK5ax9MJnCJGj8',
   order_id: 0,
 };
@@ -30,19 +31,37 @@ const lifiTrade = {
   amount_in: 3999,
   amount_out: 3998.921586,
   notional_usd: 4003.2560497145096,
-  in_venue: 'lifi:eth',
-  out_venue: 'lifi:arb',
+  family: 'LI.FI',
+  in_venue: 'vault:eth',
+  out_venue: 'vault:arb',
   tx_hash: '0xa47465900a857f99a8a955dcc928b3e201b1cabb00d12c40e81b50ff1a2be8e6',
 };
 const krakenTrade = {
   ...nearTrade,
   id: 1162505,
   book: 'soda',
+  family: 'Kraken',
   in_venue: 'kraken:spot',
   out_venue: 'kraken:spot',
   tx_hash: 'TPNP4A-SJ4QR-C5COD7',
 };
-const hubTrade = { ...nearTrade, id: 1162500, in_venue: 'sodax:sonic', out_venue: 'sodax:sonic' };
+const hubTrade = { ...nearTrade, id: 1162500, family: 'HUB', in_venue: 'sodax:sonic', out_venue: 'sodax:sonic' };
+const jupiterTrade = {
+  ...nearTrade,
+  id: 1162490,
+  family: 'Jupiter',
+  in_venue: 'wallet:sol',
+  out_venue: 'wallet:sol',
+  tx_hash: '3EcMtbqa1My9DNGY6PkWK5r88Ygiy7advJLcWrYa4DUtPgLLufJGyeGBWV1knn2s2ZctRtJ48MF55Brhp1URTydP',
+};
+const titanTrade = {
+  ...nearTrade,
+  id: 1162480,
+  family: 'Titan',
+  in_venue: 'vault:eth',
+  out_venue: 'vault:eth',
+  tx_hash: '0x47c3cba5a9ffaecedf2f8decf305c265ca1496fc4c4ffdb32c0cf2f11d960dcf',
+};
 
 const page = (trades: unknown[], extra: Record<string, unknown> = {}) => ({
   trades,
@@ -90,10 +109,25 @@ describe('parseTradesPage', () => {
     });
   });
 
-  it('reads the near.far venue family as NEAR', () => {
-    const p = parseTradesPage(page([{ ...nearTrade, in_venue: 'near.far:eth', out_venue: 'near.far:sol' }]));
+  it('classifies by family, not venue prefix: LI.FI and Titan share vault venues', () => {
+    const p = parseTradesPage(page([lifiTrade, jupiterTrade, titanTrade]));
     expect(p.skipped).toEqual([]);
-    expect(p.trades.map(t => [t.venue, t.chainIn, t.chainOut])).toEqual([['near', 'eth', 'sol']]);
+    expect(p.trades.map(t => [t.venue, t.chainIn, t.chainOut])).toEqual([
+      ['lifi', 'eth', 'arb'],
+      ['jupiter', 'sol', 'sol'],
+      ['titan', 'eth', 'eth'],
+    ]);
+  });
+
+  it('skips a trade from an unknown family instead of dropping it silently', () => {
+    const p = parseTradesPage(
+      page([nearTrade, { ...lifiTrade, family: 'Bebop' }, { ...titanTrade, family: undefined }]),
+    );
+    expect(p.trades.map(t => t.id)).toEqual([1162517]);
+    expect(p.skipped).toEqual([
+      { id: 1162511, reason: 'unknown family "Bebop"' },
+      { id: 1162480, reason: 'family must be a non-empty string' },
+    ]);
   });
 
   it('drops Kraken and hub trades but still counts them in the page id range', () => {
@@ -120,12 +154,12 @@ describe('parseTradesPage', () => {
     const p = parseTradesPage(
       page([
         { ...nearTrade, ts: 'yesterday' },
-        { ...lifiTrade, out_venue: 'lifi' },
+        { ...lifiTrade, out_venue: 'vault' },
       ]),
     );
     expect(p.skipped).toEqual([
       { id: 1162517, reason: 'ts must be an ISO timestamp' },
-      { id: 1162511, reason: 'out_venue "lifi" is not "<family>:<chain>"' },
+      { id: 1162511, reason: 'out_venue "vault" is not "<kind>:<chain>"' },
     ]);
   });
 

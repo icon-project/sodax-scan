@@ -88,6 +88,23 @@ describe('tradeToRow', () => {
     );
   });
 
+  it('labels Jupiter Z and Titan fills', () => {
+    const jup = tradeToRow(
+      { ...usdtToTrx, venue: 'jupiter', assetIn: 'USDC', assetOut: 'SOL', chainIn: 'sol', chainOut: 'sol' },
+      CHAINS,
+    );
+    expect(jup.ok && jup.row.actionDetail).toBe(
+      'SolverMarketPlaceFill 251.102248 USDC(solana) -> 762.435184 SOL(solana) via jupiterz',
+    );
+    const titan = tradeToRow(
+      { ...usdtToTrx, venue: 'titan', assetIn: 'USDC', assetOut: 'USDT', chainIn: 'eth', chainOut: 'eth' },
+      CHAINS,
+    );
+    expect(titan.ok && titan.row.actionDetail).toBe(
+      'SolverMarketPlaceFill 251.102248 USDC(ethereum) -> 762.435184 USDT(ethereum) via titan',
+    );
+  });
+
   it('resolves every aliased and direct venue suffix seen on the feed', () => {
     for (const [suffix, name] of [
       ['eth', 'ethereum'],

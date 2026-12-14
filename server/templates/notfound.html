@@ -1,0 +1,10 @@
+{{define "content"}}
+<div role="status" class="notfound">
+  {{if eq . 404}}
+  <p class="empty-title">Page not found</p>
+  {{else}}
+  <p class="empty-title">Something went wrong</p>
+  {{end}}
+  <p class="notfound-text">Go back to <a href="/">all messages</a>.</p>
+</div>
+{{end}}

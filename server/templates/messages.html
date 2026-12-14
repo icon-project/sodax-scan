@@ -1,0 +1,9 @@
+{{define "content"}}
+<div>
+  {{template "pageTitle" (dict "before" "Message" "accent" "feed")}}
+  <div class="overlap">
+    {{template "messageList" .}}
+    {{template "pager" .Pager}}
+  </div>
+</div>
+{{end}}

@@ -1,5 +1,7 @@
 # SODAX Scan design audit (2026-11-24)
 
+> Historical snapshot (2026-11-24) of the removed Next.js explorer. File paths below refer to code that no longer exists; the findings were carried into `server/`.
+
 Sources: [impeccable-audit.md](impeccable-audit.md), [taste-audit.md](taste-audit.md), [code-map.md](code-map.md), screenshots in `screens/`.
 The target is the SODAX design system from the Marketing MCP: [../design-system/SODAX-DESIGN-SYSTEM.md](../design-system/SODAX-DESIGN-SYSTEM.md).
 

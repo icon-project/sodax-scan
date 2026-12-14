@@ -1,0 +1,357 @@
+{{define "header"}}
+<header class="site-header gutter">
+  <div class="shrink">
+    <a class="logo-link" href="/" aria-label="SODAX Scan home">
+      <img alt="" class="logo logo-light" src="/images/new_logo.svg">
+      <img alt="" class="logo logo-dark" src="/images/new_logo-on-dark.svg">
+    </a>
+  </div>
+  <div class="header-tools">
+    {{if .Assets}}
+    <div class="ticker-wrap">
+      <div class="ticker">
+        {{template "tickerList" (dict "assets" .Assets "copy" false)}}
+        {{template "tickerList" (dict "assets" .Assets "copy" true)}}
+      </div>
+    </div>
+    {{end}}
+    <div class="theme-slot">{{template "themePicker" .TycoonURL}}</div>
+    <details class="apps-menu" data-menu>
+      <summary aria-label="SODAX apps">
+        <img alt="" src="/images/sodax_logo.svg" width="24" height="24">
+      </summary>
+      <ul class="popover">
+        <li><a href="{{.TestnetURL}}">Testnet</a></li>
+        <li><a href="{{.MainnetURL}}">Mainnet</a></li>
+      </ul>
+    </details>
+  </div>
+</header>
+{{end}}
+
+{{define "tickerList"}}
+<ul class="ticker-list"{{if .copy}} aria-hidden="true"{{end}}>
+  {{range .assets}}
+  <li>
+    <div class="ticker-item">
+      <span class="net-icon net-icon-20 net-icon-nodisc"><img alt="" src="{{.Image}}" width="20" height="20" loading="lazy"></span>
+      <span class="sr-only">{{.Symbol}}</span>
+      <span class="tnum">{{.Price}}</span>
+      <span class="tnum"><span aria-hidden="true" class="{{if .Up}}trend-up{{else}}trend-down{{end}}">{{if .Up}}▲{{else}}▼{{end}}</span> {{.Change}}</span>
+    </div>
+  </li>
+  {{end}}
+</ul>
+{{end}}
+
+{{define "themePicker"}}
+<div class="tp-root{{if .}} tp-has-link{{end}}" data-theme-picker>
+  <span class="tp-thumb" aria-hidden="true"></span>
+  <div class="tp-group" role="radiogroup" aria-label="Theme">
+  <button type="button" role="radio" aria-checked="false" aria-label="Light" title="Light" tabindex="-1" data-value="light" class="tp-seg">
+    <svg class="tp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2 M12 20v2 M4.93 4.93l1.41 1.41 M17.66 17.66l1.41 1.41 M2 12h2 M20 12h2 M4.93 19.07l1.41-1.41 M17.66 6.34l1.41-1.41"/></svg>
+  </button>
+  <button type="button" role="radio" aria-checked="false" aria-label="Dark" title="Dark" tabindex="-1" data-value="dark" class="tp-seg">
+    <svg class="tp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+  </button>
+  <button type="button" role="radio" aria-checked="true" aria-label="System" title="System" tabindex="0" data-value="system" class="tp-seg">
+    <svg class="tp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8 M12 16v4"/></svg>
+  </button>
+  </div>
+  {{with .}}<a class="tp-seg tp-link" href="{{.}}" aria-label="Tycoon mode, a game view of live transactions" title="Tycoon mode" data-tycoon>
+    <svg class="tp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M12 12l8-4.5 M12 12v9 M12 12L4 7.5"/></svg>
+  </a>{{end}}
+</div>
+{{end}}
+
+{{define "apiBanner"}}
+<section aria-label="SODAX API" class="api-banner gutter">
+  <a href="https://portal.sodax.com/?utm_source=sodaxscan.com&amp;utm_medium=referral&amp;utm_campaign=api_key&amp;utm_content=footer_banner" target="_blank" rel="noopener" data-cta-location="sodaxscan_footer_banner" class="api-card">
+    <div class="api-text">
+      <div class="api-head">
+        <img src="/images/sodax_logo.svg" alt="" width="24" height="24">
+        <h2>Level up your project</h2>
+      </div>
+      <p>Ship cross-network features with the SODAX API</p>
+    </div>
+    <span class="api-cta">
+      Get your free API key
+      <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+      <span class="sr-only">(opens in a new tab)</span>
+    </span>
+  </a>
+</section>
+{{end}}
+
+{{define "footer"}}
+<footer class="site-footer">
+  <div class="gutter">
+    <div class="tnum">© {{.Year}} SODAX Scan</div>
+    <a href="https://github.com/icon-project/sodax-scan" target="_blank" rel="noopener noreferrer" aria-label="SODAX Scan on GitHub (opens in a new tab)" class="gh-link">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" role="img" aria-hidden="true" focusable="false"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+    </a>
+  </div>
+</footer>
+{{end}}
+
+{{define "headline"}}
+<h1 class="headline{{with .class}} {{.}}{{end}}">{{with .before}}{{.}} {{end}}<span class="headline-accent">{{.accent}}</span>{{with .after}} {{.}}{{end}}</h1>
+{{end}}
+
+{{define "pageTitle"}}
+<div class="hero">
+  <div class="title-row">
+    {{template "headline" (dict "before" .before "accent" .accent "after" "" "class" "")}}
+  </div>
+</div>
+{{end}}
+
+{{define "searchBar"}}
+<form action="/messages/search" method="get" role="search">
+  <div class="search">
+    <div class="search-icon">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10.5 3.75a6.75 6.75 0 1 0 0 13.5 6.75 6.75 0 0 0 0-13.5ZM2.25 10.5a8.25 8.25 0 1 1 14.59 5.28l4.69 4.69a.75.75 0 1 1-1.06 1.06l-4.69-4.69A8.25 8.25 0 0 1 2.25 10.5Z" clip-rule="evenodd"/></svg>
+    </div>
+    <input type="search" id="value" name="value" aria-label="Search by transaction hash or serial number" placeholder="Search by transaction hash / serial no" required maxlength="256" autocomplete="off">
+  </div>
+</form>
+{{end}}
+
+{{define "statusPill"}}<span class="pill pill-{{.Pill}}"><span aria-hidden="true" class="pill-dot"></span>{{.Label}}</span>{{end}}
+
+{{define "serial"}}{{if .Badge}}<span class="badge">{{.Badge}}</span>{{else}}{{.Number}}{{end}}{{end}}
+
+{{define "netIcon"}}<span class="net-icon"><img alt="{{.alt}}" src="{{.src}}" width="24" height="24"></span>{{end}}
+
+{{define "chain"}}{{if .Key}}<div class="chain">{{template "netIcon" (dict "alt" "" "src" .Icon)}}<span class="chain-name" title="{{.Name}}">{{.Name}}</span></div>{{else}}<div>-</div>{{end}}{{end}}
+
+{{define "rollback"}}{{with .}}<div class="rollback" title="{{.Title}}"><span aria-hidden="true">&#8617;</span><span class="sr-only">{{.Title}}:</span><span class="tx-hash" data-hash="{{.Hash}}">{{.Short}}</span></div>{{end}}{{end}}
+
+{{define "routeLeg"}}{{$l := .leg}}{{if $l.Key}}<div class="chain">{{template "netIcon" (dict "alt" "" "src" $l.Icon)}}<div class="shrink"><div class="leg-name" title="{{$l.Name}}">{{$l.Name}}</div>{{if $l.Hash}}<div class="leg-hash"><span class="tx-hash" data-hash="{{$l.Hash}}">{{$l.Short}}</span></div>{{end}}{{template "rollback" .extra}}</div></div>{{else if and (not $l.Hash) (not .extra) (not $l.Network)}}<div class="leg-none">-</div>{{else}}<div class="shrink"><div class="leg-name">{{if $l.Network}}Chain {{$l.Network}}{{else}}Unknown chain{{end}}</div>{{if $l.Hash}}<div class="leg-hash"><span class="tx-hash" data-hash="{{$l.Hash}}">{{$l.Short}}</span></div>{{end}}{{template "rollback" .extra}}</div>{{end}}{{end}}
+
+{{define "route"}}<div class="route">{{template "routeLeg" (dict "leg" .Src "extra" nil)}}<span aria-hidden="true" class="arrow">&rarr;</span>{{template "routeLeg" (dict "leg" .Dst "extra" .Rollback)}}</div>{{end}}
+
+{{define "cardSrc"}}{{if .Fill}}{{template "chain" .Src}}{{else if .Src.Hash}}<div class="chain">{{if .Src.Key}}{{template "netIcon" (dict "alt" .Src.Name "src" .Src.Icon)}}{{end}}<div class="hash-text"><span class="tx-hash" data-hash="{{.Src.Hash}}">{{.Src.Short}}</span></div></div>{{else}}<div>-</div>{{end}}{{end}}
+
+{{define "cardDstLeg"}}{{$l := .Dst}}{{if $l.Key}}{{if $l.Hash}}<div class="inline-leg">{{template "netIcon" (dict "alt" $l.Name "src" $l.Icon)}}<div class="hash-text"><span class="tx-hash" data-hash="{{$l.Hash}}">{{$l.Short}}</span></div></div>{{else}}{{template "chain" $l}}{{end}}{{else if $l.Network}}<div class="inline-leg"><span class="fg">Chain {{$l.Network}}</span>{{if $l.Hash}}<div class="hash-text"><span class="tx-hash" data-hash="{{$l.Hash}}">{{$l.Short}}</span></div>{{end}}</div>{{else if $l.Hash}}<div class="hash-text"><span class="tx-hash" data-hash="{{$l.Hash}}">{{$l.Short}}</span></div>{{else}}<div class="muted">-</div>{{end}}{{end}}
+
+{{define "cardDst"}}{{if .Fill}}{{template "chain" .Dst}}{{else if .Rollback}}<div class="leg-stack">{{template "cardDstLeg" .}}{{template "rollback" .Rollback}}</div>{{else}}{{template "cardDstLeg" .}}{{end}}{{end}}
+
+{{define "emptyState"}}
+<div role="status" class="empty">
+  {{if .Error}}
+  <p class="empty-title">Messages could not be loaded</p>
+  <p class="empty-text">Retrying shortly. Refresh the page if this persists.</p>
+  {{else if .FiltersActive}}
+  <p class="empty-title">No messages match these filters</p>
+  <p class="empty-text">Try removing a filter to see more results.</p>
+  <a href="{{.ResetHref}}" class="btn-primary">Reset filters</a>
+  {{else}}
+  <p class="empty-title">No messages found</p>
+  <p class="empty-text">Check back in a moment or try a different search.</p>
+  {{end}}
+</div>
+{{end}}
+
+{{define "messageList"}}
+<div class="msg-list">
+{{if not .Items}}{{template "emptyState" .}}{{else}}
+  <div class="msg-frame">
+    <ul class="msg-cards">
+      {{range .Items}}
+      <li data-row-id="{{.ID}}">
+        <a href="/messages/{{.ID}}" class="msg-card">
+          <div class="msg-card-top">
+            {{template "statusPill" .Status}}
+            <span class="ago">{{.Ago}} ago</span>
+          </div>
+          <div class="msg-card-route">
+            <div class="shrink">{{template "cardSrc" .}}</div>
+            <span aria-hidden="true" class="arrow">&rarr;</span>
+            <div class="shrink">{{template "cardDst" .}}</div>
+          </div>
+          <div class="msg-card-meta">
+            <span class="tnum">{{template "serial" .Serial}}</span>
+            <span class="break-all">{{.Action}}</span>
+          </div>
+        </a>
+      </li>
+      {{end}}
+    </ul>
+    <div class="msg-table-wrap">
+      <div class="msg-table">
+        <div class="msg-thead">
+          <div class="msg-tr">
+            <div class="msg-th">Status</div>
+            <div class="msg-th">ID / Type</div>
+            <div class="msg-th">Route</div>
+            <div class="msg-th">Action</div>
+            <div class="msg-th end">Created</div>
+          </div>
+        </div>
+        <div class="msg-tbody">
+          {{range .Items}}
+          <a data-row-id="{{.ID}}" class="msg-row" href="/messages/{{.ID}}">
+            <div class="msg-td msg-td-status">{{template "statusPill" .Status}}</div>
+            <div class="msg-td tnum">{{template "serial" .Serial}}</div>
+            <div class="msg-td">{{template "route" .}}</div>
+            <div class="msg-td nowrap">{{.Action}}</div>
+            <div class="msg-td end tnum nowrap muted">{{.Ago}} ago</div>
+          </a>
+          {{end}}
+        </div>
+      </div>
+    </div>
+  </div>
+{{end}}
+</div>
+{{end}}
+
+{{define "pageControl"}}{{if .disabled}}<span role="link" aria-disabled="true" aria-label="{{.label}}" class="page-btn is-disabled">{{template "chevron" .icon}}</span>{{else}}<a aria-label="{{.label}}" href="{{.href}}" class="page-btn">{{template "chevron" .icon}}</a>{{end}}{{end}}
+
+{{define "chevron"}}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{if eq . "first"}}m18.75 4.5-7.5 7.5 7.5 7.5m-6-15L5.25 12l7.5 7.5{{else if eq . "prev"}}M15.75 19.5 8.25 12l7.5-7.5{{else if eq . "next"}}m8.25 4.5 7.5 7.5-7.5 7.5{{else}}m5.25 4.5 7.5 7.5-7.5 7.5m6-15 7.5 7.5-7.5 7.5{{end}}"/></svg>{{end}}
+
+{{define "pager"}}{{with .}}
+<nav aria-label="Pagination" class="pager">
+  <div class="pager-nav">
+    {{template "pageControl" (dict "label" "First page" "icon" "first" "href" .First "disabled" .AtStart)}}
+    {{template "pageControl" (dict "label" "Previous page" "icon" "prev" "href" .Prev "disabled" .AtStart)}}
+    <span aria-current="page" class="pager-label">Page {{.Page}} of {{.Total}}</span>
+    {{template "pageControl" (dict "label" "Next page" "icon" "next" "href" .Next "disabled" .AtEnd)}}
+    {{template "pageControl" (dict "label" "Last page" "icon" "last" "href" .Last "disabled" .AtEnd)}}
+  </div>
+  <form action="{{.Action}}" method="get" class="page-size">
+    {{range .Hidden}}<input type="hidden" name="{{.Key}}" value="{{.Value}}">{{end}}
+    <label>
+      <span>Rows</span>
+      <select name="ps" data-autosubmit>
+        {{$size := .Size}}{{range .Sizes}}<option value="{{.}}"{{if eq . $size}} selected{{end}}>{{.}}</option>{{end}}
+      </select>
+    </label>
+    <noscript><button type="submit">Go</button></noscript>
+  </form>
+</nav>
+{{end}}{{end}}
+
+{{define "copyButton"}}
+<span class="copy">
+  <button type="button" data-copy="{{.value}}" aria-label="{{.label}}" class="copy-btn">
+    <svg data-copy-icon width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75"/></svg>
+    <svg data-copied-icon hidden class="icon-pop trend-up" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
+  </button>
+  <span aria-hidden="true" data-copied-tip class="copy-tip">Copied</span>
+  <span role="status" aria-live="polite" class="sr-only" data-copied-live></span>
+</span>
+{{end}}
+
+{{define "hashLink"}}{{if not .Hash}}<div>-</div>{{else}}<div class="chain">{{if .Key}}{{template "netIcon" (dict "alt" .Name "src" .Icon)}}{{end}}{{if .Linkable}}<div class="hash-actions"><a class="hash-link" href="{{.Href}}" target="_blank" rel="noopener noreferrer"><span class="tx-hash" data-hash="{{.Hash}}">{{.Hash}}</span></a>{{template "copyButton" (dict "value" .Hash "label" "Copy hash")}}</div>{{else}}<div class="hash-text"><span class="tx-hash" data-hash="{{.Hash}}">{{.Hash}}</span></div>{{end}}</div>{{end}}{{end}}
+
+{{define "detailRow"}}
+<div class="drow">
+  <dt>{{.}}</dt>
+{{end}}
+
+{{define "detailTime"}}{{if .Relative}}<div>{{.Relative}}</div><div class="dsub">{{.UTC}}</div>{{else}}<span class="muted">—</span>{{end}}{{end}}
+
+{{define "groupTitle"}}<h3 class="dgroup">{{.}}</h3>{{end}}
+
+{{define "messageDetail"}}
+<div class="detail"{{with .Resubmit}} data-resubmit data-message-id="{{.MessageID}}"{{end}}>
+  {{with .Resubmit}}{{template "resubmitBanner" .}}{{end}}
+  <div class="detail-card">
+    <div class="detail-head">
+      <h2>Message detail</h2>
+      <div class="noshrink">
+        <div data-status-pill>{{template "statusPill" .Status}}</div>
+        {{if .Resubmit}}<div class="resubmit-feedback" data-resubmit-feedback aria-live="polite"></div>{{end}}
+      </div>
+    </div>
+    <section>
+      {{template "groupTitle" "Identifiers"}}
+      <dl>
+        {{if .IsMpc}}{{with .MpcID}}{{template "detailRow" "MPC ID"}}<dd>{{.}}</dd></div>{{end}}{{end}}
+        {{template "detailRow" "Serial no"}}<dd class="tnum">{{template "serial" .Serial}}</dd></div>
+        {{with .IntentHash}}{{template "detailRow" "Intent hash"}}<dd><span class="intent"><a class="tx-hash intent-link" href="/messages/search?value={{.}}">{{.}}</a>{{template "copyButton" (dict "value" . "label" "Copy intent hash")}}</span></dd></div>{{end}}
+      </dl>
+    </section>
+    <section>
+      {{template "groupTitle" "Route and hashes"}}
+      <dl>
+        {{template "detailRow" "Source transaction hash"}}<dd>{{if .Fill}}{{template "chain" .SrcChain}}{{else}}{{template "hashLink" .Src}}{{end}}</dd></div>
+        {{if .IsMpc}}
+          {{range .Steps}}{{template "detailRow" .Label}}<dd>{{if .Reached}}{{template "hashLink" .Link}}{{else}}<span class="muted">Pending</span>{{end}}</dd></div>{{end}}
+        {{else}}
+          {{template "detailRow" "Destination transaction hash"}}<dd>{{if .Fill}}{{template "chain" .DstChain}}{{else}}{{template "hashLink" .Dst}}{{end}}</dd></div>
+        {{end}}
+      </dl>
+    </section>
+    <section>
+      {{template "groupTitle" (or (and .IsMpc "Action") "Action and fee")}}
+      <dl>
+        {{template "detailRow" "Action"}}<dd>{{or .Action "—"}}</dd></div>
+        {{if not .IsMpc}}
+          {{with .Fee}}{{template "detailRow" "Transaction fee"}}<dd class="tnum">{{.}}</dd></div>{{end}}
+          {{with .Slippage}}{{template "detailRow" "Slippage"}}<dd class="tnum">{{.}}</dd></div>{{end}}
+        {{end}}
+      </dl>
+    </section>
+    <section>
+      {{template "groupTitle" "Timestamps"}}
+      <dl>
+        {{template "detailRow" "Created"}}<dd class="tnum">{{template "detailTime" .Created}}</dd></div>
+        {{template "detailRow" "Last updated"}}<dd class="tnum">{{template "detailTime" .Updated}}</dd></div>
+      </dl>
+    </section>
+  </div>
+</div>
+{{end}}
+
+{{define "siblingsBody"}}
+<h2 class="section-title">Related intent messages{{with .Items}} ({{len .}}){{end}}</h2>
+{{if .Items}}{{template "messageList" .}}{{else}}<div class="siblings-empty">No related intent messages yet.</div>{{end}}
+{{end}}
+
+{{define "siblings"}}{{with .}}
+<div class="siblings" data-hash-scope>
+  <div data-siblings{{if .YoungUntil}} data-siblings-url="{{.URL}}" data-young-until="{{.YoungUntil}}"{{end}}>{{template "siblingsBody" .}}</div>
+  {{if .YoungUntil}}<div class="siblings-status" data-siblings-status>Watching for new siblings</div>{{end}}
+</div>
+{{end}}{{end}}
+
+{{define "adminBar"}}
+<div class="admin-bar">
+  <div class="admin-bar-inner gutter">
+    <div class="admin-bar-label">
+      <span class="admin-dot" aria-hidden="true"></span>
+      <span class="admin-bar-title">Debug mode active</span>
+      <span class="admin-bar-hint">Open a pending message to re-submit it to the relay.</span>
+    </div>
+    <form method="post" action="/admin-api/logout">
+      <button type="submit" class="admin-logout">Exit debug mode</button>
+    </form>
+  </div>
+</div>
+{{end}}
+
+{{define "resubmitBanner"}}
+<form class="resubmit-banner" method="post" action="/admin-api/resubmit" data-resubmit-form>
+  <input type="hidden" name="chain_id" value="{{.ChainID}}">
+  <input type="hidden" name="tx_hash" value="{{.TxHash}}">
+  <input type="hidden" name="back" value="{{.Back}}">
+  <div class="resubmit-text">
+    <span class="resubmit-strong">This message is pending.</span>
+    <span data-resubmit-hint>Re-submit its source transaction to the relay.</span>
+    <span class="resubmit-error" data-resubmit-error hidden></span>
+  </div>
+  <button type="submit" class="resubmit-button" data-resubmit-button>Re-submit to relay</button>
+</form>
+{{end}}
+
+{{define "tycoonReplay"}}
+<a class="tycoon-cta" href="{{.}}" data-tycoon>
+  <span class="tycoon-cta-chip">
+    <svg class="tycoon-cta-truck" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><rect x="1.5" y="6" width="12" height="9" rx="1.5"/><path d="M14.5 9h4l3 3.2V15h-7z"/><circle class="tycoon-cta-wheel" cx="6.5" cy="16.5" r="2.4" stroke-width="1.4"/><circle class="tycoon-cta-wheel" cx="17.5" cy="16.5" r="2.4" stroke-width="1.4"/></svg>
+  </span>
+  <span>Watch it in Tycoon mode</span>
+</a>
+{{end}}

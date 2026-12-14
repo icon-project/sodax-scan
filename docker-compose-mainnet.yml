@@ -1,12 +1,29 @@
 services:
-  xcallscan-mainnet:
-    build:
-      context: ./
-      dockerfile: Dockerfile
-    container_name: xcallscan-container-mainnet
+  nginx:
+    container_name: nginx
+    image: nginx:latest
+    restart: unless-stopped
+    volumes:
+      - ./nginx-mainnet.conf:/etc/nginx/nginx.conf
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - /var/lib/letsencrypt:/var/lib/letsencrypt
     ports:
-      - "3100:3100"
-      - "4100:4000"
+      - 80:80
+      - 443:443
+    sysctls:
+      net.ipv4.ip_local_port_range: "10240 65535"
+    depends_on:
+      - scan
 
-    command: sh -c "cd api && pm2 start 'npm run start' --name api && cd ../explorer && pm2 start 'npm run docker-start-mainnet' --name explorer && pm2 logs"
+  scan:
+    build: ./server
+    container_name: sodax-scan-mainnet
+    env_file: ./server/.env
+    restart: unless-stopped
 
+  indexer:
+    build: ./indexer
+    container_name: sodax-indexer
+    restart: unless-stopped
+    volumes:
+      - ./indexer/.cursors:/app/.cursors

@@ -1,17 +1,9 @@
-ADDCHAIN_DIR := tools/addchain
-ADDCHAIN_BIN := $(ADDCHAIN_DIR)/bin/addchain
+.PHONY: install-deploy run-docker-testnet stop-docker-testnet build-docker-testnet run-docker-mainnet stop-docker-mainnet build-docker-mainnet
 
-# Interactive wizard that writes every edit needed to register a new chain
-# across indexer, api and explorer. Binary is gitignored — built on demand.
-add-chain: $(ADDCHAIN_BIN)
-	@$(ADDCHAIN_BIN) $(ARGS)
-
-$(ADDCHAIN_BIN): $(wildcard $(ADDCHAIN_DIR)/*.go) $(ADDCHAIN_DIR)/go.mod
-	@command -v go >/dev/null || { echo "go toolchain not found — install Go 1.24+"; exit 1; }
-	@echo "Building addchain"
-	@cd $(ADDCHAIN_DIR) && go build -o bin/addchain .
-
-.PHONY: add-chain run-docker-testnet stop-docker-testnet build-docker-testnet run-docker-mainnet stop-docker-mainnet build-docker-mainnet
+install-deploy:
+	@sudo ln -sf $(CURDIR)/tools/deploy/deploy /usr/local/bin/deploy
+	@grep -qF 'tools/deploy/WELCOME.md' ~/.bashrc 2>/dev/null || echo '[ -t 1 ] && cat $(CURDIR)/tools/deploy/WELCOME.md' >> ~/.bashrc
+	@echo "Installed: run 'deploy' (SODAX_COMPOSE_FILE=docker-compose-testnet.yml for testnet)"
 
 run-docker-testnet:
 	@echo "Starting xcallscan on testnet (dev)"

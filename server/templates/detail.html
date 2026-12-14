@@ -1,0 +1,17 @@
+{{define "content"}}
+<div data-hash-scope>
+  {{if .TycoonReplay}}
+  <div class="hero">
+    <div class="title-row tycoon-title-row">
+      {{template "headline" (dict "before" "Message" "accent" "info" "after" "" "class" "")}}
+      {{template "tycoonReplay" .TycoonReplay}}
+    </div>
+  </div>
+  {{else}}
+  {{template "pageTitle" (dict "before" "Message" "accent" "info")}}
+  {{end}}
+  <div class="overlap">{{template "messageDetail" .Detail}}</div>
+  {{template "siblings" .Siblings}}
+  {{if .BackLink}}<div class="back-row"><a href="/">Back to Messages</a></div>{{end}}
+</div>
+{{end}}

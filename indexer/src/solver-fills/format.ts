@@ -25,6 +25,8 @@ const CHAIN_ALIASES: Record<string, string> = {
 const VENUE_LABELS: Record<FillVenue, string> = {
   near: 'near.intents',
   lifi: 'lifi.intents',
+  jupiter: 'jupiterz',
+  titan: 'titan',
 };
 
 /** Unix seconds from an ISO timestamp. */

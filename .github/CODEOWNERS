@@ -1,0 +1,3 @@
+/server/store.go @paulrouge
+/server/db_guard_test.go @paulrouge
+/.github/CODEOWNERS @paulrouge

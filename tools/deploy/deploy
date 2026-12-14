@@ -1,0 +1,217 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo="$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)"
+compose_file="${SODAX_COMPOSE_FILE:-docker-compose-mainnet.yml}"
+smoke_url="${SODAX_SMOKE_URL:-https://sodaxscan.com}"
+if docker compose version >/dev/null 2>&1; then
+	compose=(docker compose -f "$repo/$compose_file")
+elif command -v docker-compose >/dev/null; then
+	compose=(docker-compose -f "$repo/$compose_file")
+else
+	echo "Neither 'docker compose' nor 'docker-compose' is installed." >&2
+	exit 1
+fi
+
+pull() {
+	echo "==> git pull ($(git -C "$repo" rev-parse --abbrev-ref HEAD))"
+	git -C "$repo" pull --ff-only
+}
+
+adopt_legacy_indexer() {
+	local id project
+	id="$(docker ps -aq --filter name='^sodax-indexer$')"
+	[ -z "$id" ] && return 0
+	project="$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' "$id")"
+	[ -n "$project" ] && return 0
+	read -r -p "A sodax-indexer container exists outside compose. Remove it so compose can take over? [y/N] " answer
+	[[ "$answer" =~ ^[Yy]$ ]] || { echo "Aborted."; exit 1; }
+	docker rm -f "$id" >/dev/null
+}
+
+up() {
+	[[ " $* " == *" indexer "* ]] && adopt_legacy_indexer
+	echo "==> build + start: $*"
+	"${compose[@]}" up -d --build "$@"
+	"${compose[@]}" ps
+}
+
+restart_nginx() {
+	"${compose[@]}" config --services | grep -qx nginx || return 0
+	echo "==> test new nginx config"
+	if ! "${compose[@]}" run --rm --no-deps -T nginx nginx -t; then
+		echo "nginx config invalid, keeping the running nginx" >&2
+		return 1
+	fi
+	echo "==> recreate nginx (picks up the pulled config file)"
+	"${compose[@]}" up -d --force-recreate --no-deps nginx
+}
+
+check() {
+	local name="$1"
+	shift
+	local i
+	for i in $(seq 1 15); do
+		if "$@" >/dev/null 2>&1; then
+			echo "  ok    $name"
+			return 0
+		fi
+		sleep 2
+	done
+	echo "  FAIL  $name"
+	return 1
+}
+
+http_ok() { curl -fsS --max-time 10 "$smoke_url$1"; }
+http_has() { curl -fsS --max-time 10 "$smoke_url$1" | grep -q "$2"; }
+running() { [ "$(docker inspect -f '{{.State.Running}}' "$1" 2>/dev/null)" = "true" ]; }
+
+smoke() {
+	echo "==> smoke test ($smoke_url)"
+	local failed=0
+	if [[ " $* " == *" scan "* ]]; then
+		check "home page" http_ok / || failed=1
+		check "api status" http_has /api running || failed=1
+		check "api messages" http_has "/api/messages?limit=1" '"data"' || failed=1
+	fi
+	if [[ " $* " == *" indexer "* ]]; then
+		check "indexer running" running sodax-indexer || failed=1
+	fi
+	if [ "$failed" -ne 0 ]; then
+		echo "SMOKE TEST FAILED. Check: deploy logs scan / deploy logs indexer" >&2
+		return 1
+	fi
+	echo "==> all good"
+}
+
+tally() { sort | uniq -c | sort -rn | head -"$1"; }
+
+traffic() {
+	set +e +o pipefail
+	local since="${1:-1h}" access scan_id
+	access="$(docker logs nginx --since "$since" 2>&1 | grep -E '^[0-9a-fA-F.:]+ - ' || true)"
+	echo "==> traffic, last $since: $(printf '%s' "$access" | grep -c . || true) requests"
+	echo "-- status codes (403 blocked bot, 429 rate limited, 503 DB busy)"
+	printf '%s\n' "$access" | awk '{print $9}' | tally 8
+	echo "-- page cache (HIT/STALE/UPDATING = no DB query)"
+	printf '%s\n' "$access" | grep -o 'cache=[A-Z-]*' | tally 6
+	echo "-- top user agents"
+	printf '%s\n' "$access" | awk -F'"' '{print substr($6, 1, 90)}' | tally 8
+	echo "-- top IPs"
+	printf '%s\n' "$access" | awk '{print $1}' | tally 5
+	echo "-- slowest requests (seconds)"
+	printf '%s\n' "$access" | awk '{for (i = NF; i > 0; i--) if ($i ~ /^rt=/) {print substr($i, 4), $7; break}}' | sort -rn | head -5
+	echo "-- DB load shedding"
+	scan_id="$("${compose[@]}" ps -q scan 2>/dev/null || true)"
+	if [ -n "$scan_id" ]; then
+		docker logs "$scan_id" --since "$since" 2>&1 | grep 'db gate' | tail -5 || true
+	fi
+	echo "   (no lines = nothing shed)"
+}
+
+run() {
+	case "$1" in
+	indexer) pull && up indexer && smoke indexer ;;
+	scan) pull && up scan && restart_nginx && smoke scan ;;
+	all) pull && mapfile -t services < <("${compose[@]}" config --services) && up "${services[@]}" && restart_nginx && smoke scan indexer ;;
+	smoke) smoke scan indexer ;;
+	traffic) traffic "${@:2}" ;;
+	status) "${compose[@]}" ps ;;
+	logs) "${compose[@]}" logs -f --tail 100 "${@:2}" ;;
+	*) echo "usage: deploy [indexer|scan|all|smoke|status|traffic [since]|logs [service]]" >&2; exit 2 ;;
+	esac
+}
+
+if [ $# -gt 0 ]; then
+	run "$@"
+	exit
+fi
+
+numbered_menu() {
+	local i
+	for i in "${!labels[@]}"; do printf '  %d) %s\n' $((i + 1)) "${labels[$i]}"; done
+	read -r -p "> " i
+	[[ "$i" =~ ^[0-9]+$ ]] && [ "$i" -ge 1 ] && [ "$i" -le ${#labels[@]} ] || exit 2
+	choice="${actions[$((i - 1))]}"
+}
+
+arrow_menu() {
+	local selected=0 n=${#labels[@]} key i
+	tput civis 2>/dev/null || true
+	trap 'tput cnorm 2>/dev/null || true' EXIT
+	while true; do
+		for i in "${!labels[@]}"; do
+			if [ "$i" -eq "$selected" ]; then
+				printf '  \e[7m > %s \e[0m\e[K\n' "${labels[$i]}"
+			else
+				printf '    %s\e[K\n' "${labels[$i]}"
+			fi
+		done
+		IFS= read -rsn1 key || exit 1
+		if [ "$key" = $'\e' ]; then
+			IFS= read -rsn2 -t 1 key || true
+		fi
+		case "$key" in
+		'[A' | k) selected=$(((selected - 1 + n) % n)) ;;
+		'[B' | j) selected=$(((selected + 1) % n)) ;;
+		'') break ;;
+		q) selected=$((n - 1)) && break ;;
+		[1-9]) if [ "$key" -le "$n" ]; then selected=$((key - 1)) && break; fi ;;
+		esac
+		printf '\e[%dA' "$n"
+	done
+	tput cnorm 2>/dev/null || true
+	choice="${actions[$selected]}"
+}
+
+labels=(
+	"git pull & start everything"
+	"git pull & start frontend (scan)"
+	"git pull & start indexer"
+	"smoke test"
+	"traffic report (last hour)"
+	"status"
+	"logs"
+	"quit"
+)
+actions=(all scan indexer smoke traffic status logs quit)
+
+pick() {
+	if [ -t 0 ] && [ -t 1 ]; then arrow_menu; else numbered_menu; fi
+}
+
+header() {
+	local branch commit behind dirty
+	branch="$(git -C "$repo" rev-parse --abbrev-ref HEAD)"
+	commit="$(git -C "$repo" log -1 --format='%h %s' | cut -c1-60)"
+	git -C "$repo" fetch -q 2>/dev/null || true
+	behind="$(git -C "$repo" rev-list --count "HEAD..@{u}" 2>/dev/null || echo "?")"
+	dirty="$(git -C "$repo" status --porcelain --untracked-files=no)"
+	echo
+	printf '  \e[1msodax-scan deploy\e[0m  (%s)\n' "$compose_file"
+	printf '  branch:  \e[1m%s\e[0m  (%s new commit(s) to pull)\n' "$branch" "$behind"
+	printf '  at:      %s\n' "$commit"
+	[ "$branch" != master ] && printf '  \e[33m! not on master: deploys pull and build %s\e[0m\n' "$branch"
+	[ -n "$dirty" ] && printf '  \e[33m! local changes in tracked files, git pull may fail\e[0m\n'
+	echo
+	echo "  ↑/↓ or j/k, Enter to run, q to quit"
+}
+
+header
+pick
+[ "$choice" = quit ] && exit 0
+
+if [ "$choice" = logs ]; then
+	echo
+	echo "Logs for which container? (Ctrl+C stops following)"
+	labels=("scan (frontend + API)" "indexer" "nginx" "all, interleaved" "back")
+	actions=(scan indexer nginx "" quit)
+	pick
+	[ "$choice" = quit ] && exec "$0"
+	echo
+	if [ -n "$choice" ]; then run logs "$choice"; else run logs; fi
+	exit
+fi
+
+echo
+run "$choice"

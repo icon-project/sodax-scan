@@ -9,14 +9,16 @@ services:
       - 443:443
     sysctls:
       net.ipv4.ip_local_port_range: "10240 65535"
-  xcallscan-testnet:
-    build:
-      context: ./
-      dockerfile: Dockerfile
-    container_name: xcallscan-container-testnet-dev
-    # ports:
-    #   - "3000:3000"
-    #   - "4000:4000"
 
-    command: sh -c "cd api && pm2 start 'npm run start' --name api && cd ../explorer && pm2 start 'npm run docker-start-testnet' --name explorer && pm2 logs"
+  scan:
+    build: ./server
+    container_name: sodax-scan-testnet
+    env_file: ./server/.env
+    restart: unless-stopped
 
+  indexer:
+    build: ./indexer
+    container_name: sodax-indexer
+    restart: unless-stopped
+    volumes:
+      - ./indexer/.cursors:/app/.cursors
