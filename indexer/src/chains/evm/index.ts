@@ -147,22 +147,19 @@ export class EvmHandler implements ChainHandler {
       }
     }
     if (!intentFilled && !intentCancelled && !reverseSwap) {
-      for (const log of tx.result.logs ?? []) {
-        const topics: string[] = log.topics;
-        if (topics.includes(MESSAGE_EVENT_TOPIC)) {
-          const abi = ethers.AbiCoder.defaultAbiCoder();
-          const decoded = abi.decode(['uint256', 'bytes', 'uint256', 'uint256', 'bytes', 'bytes'], log.data);
-          const payload = decoded[5];
-          return {
-            txnFee: `${bigintDivisionToDecimalString(txFee, 18)} ${this.denom}`,
-            payload: payload,
-            intentFilled,
-            intentCancelled,
-            dstAddress: tx.result.to,
-            blockNumber: Number.parseInt(tx.result.blockNumber, 16),
-            storedCallReverted,
-          };
-        }
+      // A tx can emit several Message events; pick this row's by conn sn.
+      // MPC rows carry no sn, so they fall back to the first one.
+      const msg = txConnSn ? findMessageEventBySn(logs, txConnSn) : firstMessageEvent(logs);
+      if (msg) {
+        return {
+          txnFee: `${bigintDivisionToDecimalString(txFee, 18)} ${this.denom}`,
+          payload: msg.payload,
+          intentFilled,
+          intentCancelled,
+          dstAddress: tx.result.to,
+          blockNumber: Number.parseInt(tx.result.blockNumber, 16),
+          storedCallReverted,
+        };
       }
     }
     else if (reverseSwap) {
@@ -463,6 +460,13 @@ function findMessageEventBySn(
     }
   }
   return null;
+}
+
+function firstMessageEvent(logs: Array<{ topics?: string[]; data: string }>): { payload: string } | null {
+  const log = logs.find((l) => l.topics?.includes(MESSAGE_EVENT_TOPIC));
+  if (!log) return null;
+  const decoded = ethers.AbiCoder.defaultAbiCoder().decode(['uint256', 'bytes', 'uint256', 'uint256', 'bytes', 'bytes'], log.data);
+  return { payload: decoded[5] };
 }
 
 // Sender field (index 1) of the 5-field RLP transfer payload, lowercased.

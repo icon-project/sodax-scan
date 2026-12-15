@@ -140,6 +140,14 @@ type ChainsById = {
   [chainId: string]: ChainAssets;
 };
 
+// Only EVM/ICON hex addresses are case-insensitive — lowercasing them
+// normalises checksum vs all-lowercase variants from different sources.
+// Base58/bech32/etc. (Solana, Stellar, Stacks, Sui, Bitcoin) are
+// case-sensitive; lowercasing destroys them and breaks the runtime lookup
+// (where decoders return the canonical mixed-case form).
+const normalizeKey = (a: string): string =>
+  /^(0x|cx)[0-9a-fA-F]+$/.test(a) ? a.toLowerCase() : a;
+
 function loadChains(filePath: string): Chains {
   const fullPath = path.resolve(filePath);
   const jsonString = fs.readFileSync(fullPath, { encoding: "utf8" });
@@ -152,6 +160,13 @@ function loadChains(filePath: string): Chains {
       console.warn(`Warning: No chainId found for chain name "${chainName}", skipping.`);
       continue;
     }
+    // A key already in normalized form wins over a mixed-case duplicate.
+    const assets: ChainAssets["Assets"] = {};
+    for (const [addr, info] of Object.entries(chainAssets.Assets)) {
+      const key = normalizeKey(addr);
+      if (key === addr || !(key in assets)) assets[key] = info;
+    }
+    chainAssets.Assets = assets;
     chainsById[chainId] = chainAssets;
   }
   return chainsById;
@@ -190,14 +205,6 @@ export async function enrichChainsFromApi(): Promise<void> {
     return;
   }
 
-  // Only EVM/ICON hex addresses are case-insensitive — lowercasing them
-  // normalises checksum vs all-lowercase variants from different sources.
-  // Base58/bech32/etc. (Solana, Stellar, Stacks, Sui, Bitcoin) are
-  // case-sensitive; lowercasing destroys them and breaks the runtime lookup
-  // (where decoders return the canonical mixed-case form).
-  const normalizeKey = (a: string): string =>
-    /^(0x|cx)[0-9a-fA-F]+$/.test(a) ? a.toLowerCase() : a;
-
   const register = (chainEntry: ChainAssets, address: string, entry: AssetInfo): boolean => {
     const key = normalizeKey(address);
     if (key in chainEntry.Assets) return false;
@@ -227,10 +234,11 @@ export async function enrichChainsFromApi(): Promise<void> {
       // Two distinct addresses for the same token live on two different
       // chains: `addr` is the canonical address on `apiChainKey`'s chain
       // (e.g. USDT on Ethereum), `info.asset` is the hub-side wrapped
-      // contract on Sonic. Register each under the chain it actually exists
-      // on so tokenInfo(chainId, address) lookups succeed regardless of
-      // which side an intent references.
+      // contract on Sonic. Intents carry hub addresses but decoders resolve
+      // them against the intent's src/dst chain, so the hub address is
+      // registered on the spoke too (as config.json does by hand).
       if (register(chainEntry, addr, entry)) added++;
+      if (info.asset && register(chainEntry, info.asset, entry)) added++;
       // The hub-side entry carries its origin so same-symbol reps stay
       // distinguishable (decimals differ by origin). A separate object — the
       // spoke-side `entry` must stay origin-free. Don't tag hub-native assets
